@@ -12,5 +12,10 @@ Deixar git e GitHub prontos numa máquina nova: identidade, config global, chave
 - GitHub: `gh auth login --web` se não logado, escopo `admin:public_key`, envia só a chave **pública** se ainda não cadastrada, com o nome do computador como título.
 - Testa com `ssh -T git@github.com`.
 
+- `$ErrorActionPreference = 'Continue'`: git, gh e `ssh -T` escrevem mensagens normais no stderr.
+
 ## Fora do escopo
 - Assinatura de commits (GPG/SSH signing).
+
+## Status de teste
+**Nunca executado**: só sintaxe. Na primeira vez, rode sozinho (`.\git.ps1`) e confira `git config --global --list`, `ssh -T git@github.com` e a chave em `~/.ssh`.

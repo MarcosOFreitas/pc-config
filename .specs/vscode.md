@@ -10,6 +10,9 @@ Reproduzir extensões e configurações do VS Code em qualquer máquina.
 - `-Exportar` faz o caminho inverso (máquina > repo). Revisar o diff antes do commit.
 - `extensions.txt` lista só extensões principais; dependências (Pylance, debugpy, extras do Jupyter) vêm sozinhas.
 
+- `$ErrorActionPreference = 'Continue'`: o `code` escreve avisos do Node no stderr, fatais sob `Stop` no 5.1 quando redirecionado.
+- Testado: Sandbox limpo (20 extensões e configs, sem falha), máquina do dono e outra máquina real.
+
 ## Configuração escolhida
 - Linguagens: Python (Ruff), JS/TS (Prettier + ESLint), Rust (rust-analyzer + clippy).
 - Ao salvar: formatar, `source.fixAll`, organizar imports, aparar espaços, linha final.

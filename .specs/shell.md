@@ -4,7 +4,7 @@
 Deixar o PowerShell 7 como shell do dia a dia, com tema, autocomplete e aliases.
 
 ## Requisitos: shell.ps1
-- Sem `-SoPerfil`: roda `install.ps1 -Categoria Terminal` (exige admin).
+- Sem `-SoPerfil`: roda `install.ps1 -Categoria Terminal` (exige admin); se ele falhar, sai com erro sem configurar o perfil. Com `-SoPerfil` não precisa de admin.
 - `$PROFILE` do pwsh passa a conter só `. '<repo>\profile.ps1'`. Perfil antigo vira `.bak`. Se já aponta para o repo, não mexe.
 - Instala a Meslo Nerd Font (`oh-my-posh font install meslo`).
 - Windows Terminal: perfil padrão = PowerShell 7 (`{574e775e-4f2a-5b96-ac1e-a2962a402336}`), fonte `MesloLGM Nerd Font`. `settings.json` antigo vira `.bak`.

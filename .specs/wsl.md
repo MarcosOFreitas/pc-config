@@ -9,5 +9,10 @@ WSL 2 com Ubuntu e limites de recurso sensatos.
 - Cria `~/.wslconfig` só se não existir: `memory` = metade da RAM, `processors` = metade das CPUs, `swap=4GB`, `autoMemoryReclaim=gradual`, `sparseVhd=true`.
 - `.wslconfig` existente nunca é sobrescrito.
 
+- `$ErrorActionPreference = 'Continue'`: o `wsl.exe` escreve status no stderr.
+
 ## Fora do escopo
 - Configurar o Linux por dentro (pacotes, dotfiles).
+
+## Status de teste
+**Nunca executado**: só sintaxe (o Sandbox não tem virtualização aninhada). Na primeira vez, rode sozinho; pode pedir reinício. Depois `wsl --shutdown` para aplicar o `.wslconfig`.

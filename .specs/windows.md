@@ -14,6 +14,9 @@ Preferências do Windows, separadas do `debloat.ps1` (que só remove).
 - Energia (na tomada): nunca suspende nem hiberna, tela desliga em 15 min.
 - Reinicia o Explorer no fim; idioma e teclado valem após reiniciar.
 
+## Status de teste
+**Nunca executado por inteiro** em nenhuma máquina: só sintaxe, `tests.ps1` e o trecho das variáveis do Python, rodado à mão. A rodada 2 do Sandbox foi anterior a este script. Pode ser testado no Sandbox com `.\sandbox.ps1 -Passos windows` (sem Windows Terminal nem idioma real, e sem UCPD).
+
 ## Fora do escopo
 - Navegador padrão e associações de arquivo: o UCPD bloqueia.
 - Transparência, sons, hibernação (`hiberfil.sys`).

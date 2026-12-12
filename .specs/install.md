@@ -7,6 +7,8 @@ Instalar os apps de `apps.json` numa máquina nova, sem interação.
 - Roda como administrador, no Windows PowerShell 5.1 ou 7.
 - Para cada entrada, tenta em ordem: `uv` > `winget` > `choco`. Passa para o próximo só se o anterior falhar.
 - `uv: "python"` instala o interpretador (`uv python install --default`); outro valor usa `uv tool install`.
+- Sem winget no PATH (Sandbox, LTSC): avisa e usa só o choco; entradas sem `choco` falham. Se o winget falha (ex.: código 1618, MSI ocupado), cai no choco.
+- `$ErrorActionPreference = 'Continue'` e resultado pelo `$LASTEXITCODE` (no 5.1, stderr redirecionado é fatal sob `Stop`). A saída dos instaladores vai para `Out-Host`, senão vaza no retorno de `Install-App` e some do log. Falha ao instalar o Chocolatey vira erro só daquele app.
 - IDs da Microsoft Store (`9` + 11 caracteres) usam `--source msstore`.
 - App já instalado é pulado (`winget list --exact`).
 - Chocolatey é instalado sozinho só quando a primeira entrada precisa dele.
@@ -15,8 +17,11 @@ Instalar os apps de `apps.json` numa máquina nova, sem interação.
 - `-Exportar` (sem admin): compara `winget export` com `apps.json` e lista o que está instalado e fora da lista, ignorando runtimes.
 
 ## Fora do escopo
-- Games, runtimes (VCRedist, .NET, WindowsAppRuntime) e dependências que os apps puxam sozinhos.
+- Games, runtimes (VCRedist, .NET, WindowsAppRuntime) e dependências que os apps puxam sozinhos. Formato e regras do `apps.json` em `apps.md`.
 - Desinstalar apps que saíram da lista.
+
+## Status de teste
+Sandbox limpo (rodada 3): 44 apps instalados; Node, Git LFS e Docker pelo fallback choco; falharam só os 6 apps da Store (o Sandbox não tem Store). `-Exportar` testado na máquina do dono.
 
 ## TODO
 - `--preview` em `uv python install --default`.
