@@ -1,0 +1,32 @@
+# tests.ps1 e lib.ps1
+
+## tests.ps1
+Rodar antes de cada commit, nos dois shells:
+```powershell
+powershell -NoProfile -File .\tests.ps1
+pwsh -NoProfile -File .\tests.ps1
+```
+Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no código antigo.
+
+| Asserção | Protege contra |
+|---|---|
+| Todo `.ps1` compila (5.1 e 7) | Erro de sintaxe |
+| Nenhum script usa `IsInRole('Administrators')` | Falha em Windows em pt-BR (`Administradores`) |
+| Nenhum `.ps1` tem `C:\Users\<nome>` | Dado pessoal no repo público |
+| `debloat.ps1` não escreve `TaskbarDa` | Erro do UCPD |
+| `debloat`, `windows` e `windhawk` usam o `lib.ps1` | Cópias divergentes do `Set-Reg` |
+| `Set-Reg` vira aviso em valor bloqueado | Aborto do script no UCPD |
+| `Get-RegValue` lê `-100` como `-100` | Comparação errada de DWord negativo |
+| `install.ps1` checa `Get-Command winget` | Quebra sem winget |
+| `install`, `vscode`, `git`, `wsl` sem `ErrorActionPreference='Stop'` | Aborto por stderr redirecionado no 5.1 |
+| `install.ps1` manda a saída dos instaladores para `Out-Host` | Saída vazando no retorno e sumindo do log |
+| `windows.ps1` não grava `StuckRects3` | Briga com o auto-ocultar do `mac-island-dock` |
+| `windows.ps1` define `PIP_REQUIRE_VIRTUALENV` e `UV_PYTHON_PREFERENCE` | Perder as travas do Python |
+| `windhawk.ps1 -Raiz` restaura todos os valores do `mods.json` (tipo e conteúdo) e é idempotente | Valores vazios ignorados, tipos errados |
+
+O teste do Windhawk cria chaves em `HKCU:\Software\PcConfigTests` (sem admin) e as apaga no fim. Se um teste abortar no meio, apague a chave à mão.
+
+## lib.ps1
+Funções compartilhadas; dot-source (`. "$PSScriptRoot\lib.ps1"`), nunca copiar:
+- `Set-Reg path name value [type]`: grava e, se o Windows bloquear, avisa e segue.
+- `Get-RegValue path name`: lê pelo `RegistryKey.GetValue` (DWord negativo correto).
