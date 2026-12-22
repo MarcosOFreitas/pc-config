@@ -2,6 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
+  import Segmented from './Segmented.svelte'
   import TrayIcons from './TrayIcons.svelte'
   import type { PersonalizeState } from './types'
 
@@ -64,7 +65,9 @@
     <button class={{ primary: pending }} onclick={restartExplorer} disabled={saving}>
       <Icon name="refresh" />Reiniciar o Explorer
     </button>
-    <button onclick={load} disabled={loading}>{loading ? 'Lendo…' : 'Recarregar'}</button>
+    <button onclick={load} disabled={loading} title="Recarregar">
+      <Icon name="refresh" /><span class="wide-only">{loading ? 'Lendo…' : 'Recarregar'}</span>
+    </button>
   </div>
   <div class="muted" aria-live="polite">
     {pending ? 'Reinicie o Explorer para ver a mudança: as janelas de pastas abertas fecham.' : status}
@@ -82,25 +85,42 @@
     </p>
   {/if}
   {#each groups as group (group)}
+    {const settings = $derived(machine.settings.filter((s) => s.group === group))}
     <section class="card">
       <h3>{group}</h3>
-      {#if machine.settings.some((s) => s.group === group && s.missingMod)}
+      {#if settings.some((s) => s.missingMod)}
         <p class="muted">
-          O Windows 11 não deixa esconder estes pelo registro. Instale no Windhawk o mod
+          O Windows 11 não deixa esconder {settings.map((s) => s.title).join(', ')} pelo registro. Para isso, instale no Windhawk o mod
           <strong>Taskbar tray system icon tweaks</strong> e use Recarregar.
         </p>
       {/if}
-      {#each machine.settings.filter((s) => s.group === group) as setting (setting.id)}
-        <label>
-          {setting.title}
-          <select
-            bind:value={setting.value}
-            disabled={saving || !!setting.missingMod}
-            onchange={() => save(setting.id, setting.value, setting.title, setting.restart)}
-          >
-            {#each setting.options as option}<option value={option.value}>{option.label}</option>{/each}
-          </select>
-        </label>
+      <!-- Controls that cannot be used are not drawn: the note above says what they are. -->
+      {#each settings.filter((s) => !s.missingMod) as setting (setting.id)}
+        <div class="field">
+          <span>{setting.title}</span>
+          {#if setting.options.length <= 3}
+            <Segmented
+              name={setting.id}
+              label={setting.title}
+              value={String(setting.value)}
+              options={setting.options.map((o) => ({ value: String(o.value), label: o.label }))}
+              disabled={saving}
+              onchange={(value) => {
+                setting.value = Number(value)
+                save(setting.id, setting.value, setting.title, setting.restart)
+              }}
+            />
+          {:else}
+            <select
+              aria-label={setting.title}
+              bind:value={setting.value}
+              disabled={saving}
+              onchange={() => save(setting.id, setting.value, setting.title, setting.restart)}
+            >
+              {#each setting.options as option}<option value={option.value}>{option.label}</option>{/each}
+            </select>
+          {/if}
+        </div>
       {/each}
     </section>
   {/each}

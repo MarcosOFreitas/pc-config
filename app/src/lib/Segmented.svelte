@@ -8,12 +8,14 @@
     options,
     value,
     onchange,
+    disabled = false,
   }: {
     name: string
     label: string
     options: { value: T; label: string; icon?: IconName }[]
     value: T
     onchange: (value: T) => void
+    disabled?: boolean
   } = $props()
 
   // -1: nothing chosen yet, and no highlight.
@@ -24,7 +26,7 @@
   <i hidden={index < 0} style:view-transition-name={`segmented-${name}`}></i>
   {#each options as option (option.value)}
     <label class={{ on: value === option.value }}>
-      <input type="radio" {name} checked={value === option.value} onchange={() => onchange(option.value)} />
+      <input type="radio" {name} {disabled} checked={value === option.value} onchange={() => onchange(option.value)} />
       {#if option.icon}<Icon name={option.icon} />{/if}<span>{option.label}</span>
     </label>
   {/each}
@@ -71,6 +73,10 @@
   label.on {
     color: var(--bg);
     font-weight: 600;
+  }
+  label:has(:disabled) {
+    opacity: 0.5;
+    cursor: default;
   }
   label:has(:focus-visible) {
     outline: 2px solid var(--accent);
