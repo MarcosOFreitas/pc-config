@@ -60,6 +60,9 @@ $bad = @($tweaks | Where-Object { $_.id -notmatch '^[a-z0-9-]+\z' -or -not $_.ti
         -not ($_.registry -or $_.services -or $_.appx -or $_.env -or $_.power -or $_.plan) })
 Assert (($tweaks.Count -gt 0) -and ($bad.Count -eq 0)) "tweaks.json entries are complete ($($bad.id -join ', '))"
 Assert (@($tweaks.id | Sort-Object -Unique).Count -eq $tweaks.Count) 'tweaks.json ids are unique'
+# The app adds "Vale após reiniciar" to these: the description must not say it again.
+$twice = @($tweaks | Where-Object { $_.restart -and $_.description -match 'reinici' })
+Assert ($twice.Count -eq 0) "no description repeats the restart note ($($twice.id -join ', '))"
 
 # Presets only tick boxes, but their names are a promise.
 $presets = (Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 | ConvertFrom-Json).presets

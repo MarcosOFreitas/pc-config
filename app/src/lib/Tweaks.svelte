@@ -4,6 +4,7 @@
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
   import JobPanel from './JobPanel.svelte'
+  import Segmented from './Segmented.svelte'
   import type { JobState, Preset, Tweak } from './types'
 
   let tweaks = $state<Tweak[]>([])
@@ -18,8 +19,24 @@
   let confirm: HTMLDialogElement
 
   const ours = (j: JobState) => ['apply', 'undo', 'restore'].includes(j.action)
-  const categories = $derived([...new Set(tweaks.map((t) => t.category))])
-  const toApply = $derived(tweaks.filter((t) => t.applied !== true && selected.includes(t.id)).map((t) => t.id))
+  type Filter = 'all' | 'pending' | 'applied'
+  let filter = $state<Filter>('all')
+  const matches: Record<Filter, (t: Tweak) => boolean> = {
+    all: () => true,
+    pending: (t) => t.applied !== true,
+    applied: (t) => t.applied === true,
+  }
+  const visible = $derived(tweaks.filter(matches[filter]))
+  const categories = $derived([...new Set(visible.map((t) => t.category))])
+  // Nothing hidden by the filter is ever applied.
+  const toApply = $derived(visible.filter((t) => t.applied !== true && selected.includes(t.id)).map((t) => t.id))
+  const count = (which: Filter) => tweaks.filter(matches[which]).length
+
+  function preset(chosen: Preset) {
+    // A preset ticks what is left to apply: it has to be on screen.
+    if (filter === 'applied') filter = 'all'
+    selected = left(chosen)
+  }
   const irreversible = $derived(tweaks.filter((t) => !t.undo && pending.includes(t.id)))
   // A preset is on while the ticked boxes are exactly what is left of it.
   const left = (preset: Preset) => preset.tweaks.filter((id) => tweaks.some((t) => t.id === id && t.applied !== true))
@@ -79,37 +96,57 @@
     <button class="primary" onclick={() => apply(toApply)} disabled={job.running || !toApply.length}>
       <Icon name="check" />Aplicar selecionados ({toApply.length})
     </button>
-    <button onclick={() => run('restore', ['ponto-de-restauracao'])} disabled={job.running}>
-      <Icon name="shield" />Criar ponto de restauração
+    <button onclick={load} disabled={loading} title="Recarregar">
+      <Icon name="refresh" /><span class="wide-only">{loading ? 'Lendo…' : 'Recarregar'}</span>
     </button>
-    <button onclick={load} disabled={loading}><Icon name="refresh" />{loading ? 'Lendo…' : 'Recarregar'}</button>
-  </div>
-  <div class="row" role="group" aria-label="Presets">
-    <span class="muted">Presets:</span>
-    {#each presets as preset (preset.id)}
-      <button aria-pressed={active === preset} onclick={() => (selected = left(preset))}>
-        {preset.title} <span class="muted">{left(preset).length}</span>
-      </button>
-    {/each}
-    {#if selected.length}<button onclick={() => (selected = [])}>Limpar seleção</button>{/if}
-  </div>
-  <div class="muted" aria-live="polite">
-    {#if active}
-      {active.description} Confira os itens marcados e use Aplicar.
-    {:else}
-      Um preset só marca os itens. Aplicar pede administrador uma vez e tenta criar um ponto de restauração antes.
-    {/if}
   </div>
 </header>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if ours(job)}<JobPanel {job} label={title} />{/if}
 
+<div class="row">
+  <Segmented
+    name="tweaks-filter"
+    label="Mostrar"
+    value={filter}
+    options={[
+      { value: 'all', label: `Todos (${tweaks.length})` },
+      { value: 'pending', label: `Não aplicados (${count('pending')})` },
+      { value: 'applied', label: `Aplicados (${count('applied')})` },
+    ]}
+    onchange={(next) => (filter = next)}
+  />
+  <span class="spacer"></span>
+  <button onclick={() => run('restore', ['ponto-de-restauracao'])} disabled={job.running}>
+    <Icon name="shield" />Criar ponto de restauração
+  </button>
+</div>
+<div class="row presets" role="group" aria-label="Presets">
+  <span class="muted">Presets:</span>
+  {#each presets as item (item.id)}
+    <button class="small" aria-pressed={active === item} onclick={() => preset(item)}>
+      {item.title} <span class="muted">{left(item).length}</span>
+    </button>
+  {/each}
+  {#if selected.length}<button class="small quiet" onclick={() => (selected = [])}>Limpar seleção</button>{/if}
+</div>
+<p class="muted" aria-live="polite">
+  {#if active}
+    {active.description} Confira os itens marcados e use Aplicar.
+  {:else}
+    Um preset só marca os itens. Aplicar pede administrador uma vez e tenta criar um ponto de restauração antes.
+  {/if}
+</p>
+
+{#if tweaks.length && !visible.length}
+  <p class="muted">Nada com esse filtro. <button onclick={() => (filter = 'all')}>Mostrar todos</button></p>
+{/if}
 {#each categories as category (category)}
   <section>
     <h3>{category}</h3>
     <ul class="items">
-      {#each tweaks.filter((t) => t.category === category) as tweak (tweak.id)}
+      {#each visible.filter((t) => t.category === category) as tweak (tweak.id)}
         <li>
           <span>
             {#if tweak.applied !== true}
@@ -166,5 +203,11 @@
   }
   form {
     justify-content: flex-end;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .presets {
+    margin-top: 10px;
   }
 </style>

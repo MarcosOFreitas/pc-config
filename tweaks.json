@@ -194,7 +194,7 @@
     {
       "id": "gpu-scheduling", "category": "Desempenho", "risk": "medio", "scripts": ["debloat"], "restart": true,
       "title": "Agendamento de GPU por hardware",
-      "description": "Precisa de placa e driver compatíveis. Vale após reiniciar.",
+      "description": "Precisa de placa e driver compatíveis.",
       "registry": [
         { "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "name": "HwSchMode", "value": 2 }
       ]
