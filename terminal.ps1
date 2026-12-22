@@ -49,7 +49,11 @@ function Get-PrefsError($prefs) {
             return "comando do alias $($alias.name): uma linha, ate 500 caracteres"
         }
     }
-    $theme = "$($prefs.theme)"
+    Get-ThemeError "$($prefs.theme)"
+}
+
+# A theme becomes an argument of oh-my-posh: a known name or an existing .omp file.
+function Get-ThemeError($theme) {
     if (-not $theme) { return }
     if ($theme -like '*.omp.*') {
         if (-not (Test-Path -LiteralPath $theme)) { return "tema nao encontrado: $theme" }
@@ -90,23 +94,46 @@ function Connect-Profile($root, $target = $ProfileTarget) {
 function Read-WtJson($path) { Get-Content $path -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json }
 
 # $null when Windows Terminal never ran, or its file cannot be read (comments, in 5.1).
+# "return $null": a bare return reaches the app as {} in 5.1.
 function Get-WtState($path = $WtSettingsPath) {
-    if (-not (Test-Path $path)) { return }
-    try { $cfg = Read-WtJson $path } catch { return }
+    if (-not (Test-Path $path)) { return $null }
+    try { $cfg = Read-WtJson $path } catch { return $null }
+    $defaults = $cfg.profiles.defaults
     [ordered]@{
-        font = "$($cfg.profiles.defaults.font.face)"; profile = "$($cfg.defaultProfile)"
+        font = "$($defaults.font.face)"; profile = "$($cfg.defaultProfile)"
+        # Newer versions also accept one scheme per system theme; that is left alone.
+        scheme = $(if ($defaults.colorScheme -is [string]) { $defaults.colorScheme } else { '' })
+        size = $(if ($defaults.font.size) { [int]$defaults.font.size } else { 12 })
+        schemes = @($cfg.schemes | Where-Object { $_ })
         profiles = @($cfg.profiles.list | Where-Object { $_ -and -not $_.hidden } | ForEach-Object { [ordered]@{ guid = $_.guid; name = $_.name } })
     }
 }
 
+# The ones in settings.json, then the ones of themes\schemes.json that are not there.
+function Get-ColorScheme($own) {
+    $repo = Get-Content "$PSScriptRoot\themes\schemes.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+    $names = @($own | ForEach-Object { $_.name })
+    @($own | Where-Object { $_ }) + @($repo | Where-Object { $names -notcontains $_.name })
+}
+
+# Empty values are left as they are.
 # TODO: rewriting the file drops any comments the user had in settings.json.
-function Set-WtSettings($font, $profileGuid, $path = $WtSettingsPath) {
+function Set-WtSettings($font, $profileGuid, $path = $WtSettingsPath, $scheme = $null, $size = 0) {
     $cfg = Read-WtJson $path
     if ($profileGuid) { $cfg | Add-Member defaultProfile $profileGuid -Force }
-    if ($font) {
-        if (-not $cfg.profiles.defaults) { $cfg.profiles | Add-Member defaults ([pscustomobject]@{}) -Force }
+    if (-not $cfg.profiles.defaults) { $cfg.profiles | Add-Member defaults ([pscustomobject]@{}) -Force }
+    if ($font -or $size) {
         if (-not $cfg.profiles.defaults.font) { $cfg.profiles.defaults | Add-Member font ([pscustomobject]@{}) -Force }
-        $cfg.profiles.defaults.font | Add-Member face $font -Force   # keeps size and weight
+        # Only these fields: weight and the rest stay.
+        if ($font) { $cfg.profiles.defaults.font | Add-Member face $font -Force }
+        if ($size) { $cfg.profiles.defaults.font | Add-Member size ([int]$size) -Force }
+    }
+    if ($scheme) {
+        $cfg.profiles.defaults | Add-Member colorScheme $scheme.name -Force
+        # Windows Terminal only knows its own names; the others have to be written down.
+        if ($scheme.builtin -eq $false -and @($cfg.schemes | ForEach-Object { $_.name }) -notcontains $scheme.name) {
+            $cfg | Add-Member schemes (@($cfg.schemes | Where-Object { $_ }) + ($scheme | Select-Object * -ExcludeProperty builtin)) -Force
+        }
     }
     Copy-Item $path "$path.bak" -Force -ErrorAction Stop
     [IO.File]::WriteAllText($path, ($cfg | ConvertTo-Json -Depth 20))   # UTF-8 without BOM

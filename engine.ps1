@@ -13,7 +13,7 @@
   .\engine.ps1 -Action probe -Admin                          # elevation self-test: changes nothing
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'probe',
+    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'restore', 'probe', 'personalize', 'personalize-set', 'mod-set', 'explorer', 'prompt', 'gallery',
         'terminal', 'terminal-save', 'terminal-link', 'font', 'vscode', 'vscode-diff', 'vscode-apply', 'vscode-export', 'extensions')][string]$Action,
     [ValidateSet('winget', 'msstore', 'choco', 'npm', 'pypi')][string]$Source,
     [string]$Query,
@@ -24,7 +24,7 @@ param(
 # Not 'Stop': uv/choco/npm write to stderr, fatal in 5.1 when redirected.
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
-. "$PSScriptRoot\tweaks.ps1"
+. "$PSScriptRoot\personalize.ps1"   # brings tweaks.ps1 along
 . "$PSScriptRoot\terminal.ps1"
 $extensionList = @(Get-Content "$PSScriptRoot\vscode\extensions.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
@@ -80,19 +80,44 @@ function Get-TweakList {
             restart = [bool]$t.restart; undo = -not $t.appx; applied = (Test-Tweak $t)
         }
     }
-    [ordered]@{ tweaks = @($tweaks) }
+    [ordered]@{ tweaks = @($tweaks); presets = @((Get-TweakCatalog).presets) }
+}
+
+# Read as UTF-8 whatever the console code page is.
+function Read-Request {
+    (New-Object IO.StreamReader ([Console]::OpenStandardInput()), ([Text.Encoding]::UTF8)).ReadToEnd() | ConvertFrom-Json
+}
+
+function Get-PersonalizeState {
+    $settings = foreach ($s in Get-Setting) {
+        [ordered]@{
+            id = $s.id; group = $s.group; title = $s.title; options = @($s.options); restart = [bool]$s.restart; value = (Get-SettingValue $s)
+            # "else { $null }": without it 5.1 writes {} here.
+            missingMod = $(if (-not (Test-SettingAvailable $s)) { $s.mod } else { $null })
+        }
+    }
+    # This dock replaces the taskbar: its options, and the icon mod, may not show or may clash.
+    $dock = [bool]((Get-RegValue "$ModRoot\mac-island-dock" 'Disabled') -eq 0)
+    [ordered]@{ dock = $dock; settings = @($settings); tray = @(Get-TrayIcon | ForEach-Object { [ordered]@{ name = $_.name; shown = $_.shown } }) }
+}
+
+# $request: { id, value }, where id is a setting or "tray:<program>".
+function Save-Personalize($request) {
+    if ($request.id -like 'tray:*') { Set-TrayIcon $request.id.Substring(5) $request.value; return }
+    $setting = Get-Setting | Where-Object { $_.id -ceq $request.id }
+    if (-not $setting) { throw "ajuste desconhecido: $($request.id)" }
+    if ($setting.mod -and (Test-SettingAvailable $setting) -and -not $elevated) {
+        if (@($setting.options | ForEach-Object { $_.value }) -notcontains $request.value) { throw "valor invalido para $($setting.id)" }
+        $script:Action = 'mod-set'; $script:itemList = @("$($setting.id)=$([int]$request.value)")
+        exit (Invoke-Elevated)   # the elevated child answers
+    }
+    if (-not (Set-SettingValue $setting $request.value)) { throw 'o Windows nao aceitou a mudanca' }
 }
 
 # Catalog order, not request order: the power plan has to change before the values inside it.
 function Invoke-TweakQueue {
-    if ($Action -eq 'apply') {
-        # Windows allows one restore point a day and may have them off: say so and go on.
-        $warnings = & {
-            Enable-ComputerRestore -Drive "$env:SystemDrive\"
-            Checkpoint-Computer -Description 'PC-Config' -RestorePointType MODIFY_SETTINGS
-        } 3>&1 2>&1
-        foreach ($w in $warnings) { Write-ToolLine 'ponto-de-restauracao' $w }
-    }
+    # No new point (one a day, or protection off) does not block the batch: say so and go on.
+    if ($Action -eq 'apply') { Write-ToolLine 'ponto-de-restauracao' (New-RestorePoint).message }
     $messages = @{ ja = 'ja estava aplicado'; bloqueado = 'bloqueado pelo Windows'; 'sem-desfazer' = 'sem desfazer: reinstale pela Store'; nada = 'nada a desfazer' }
     $failed = @()
     foreach ($tweak in Get-Tweak | Where-Object { $itemList -contains $_.id }) {
@@ -111,13 +136,15 @@ function Invoke-TweakQueue {
 }
 
 function Get-TerminalState {
+    $wt = Get-WtState
     [ordered]@{
         linked = [bool](Test-ProfileLinked $PSScriptRoot)
         pwsh = [bool](Get-Command pwsh -ErrorAction SilentlyContinue)
         prefs = Get-TerminalPrefs
         installedFonts = @(Get-InstalledNerdFonts)
         fonts = $NerdFonts
-        wt = Get-WtState
+        wt = $wt
+        schemes = @(Get-ColorScheme $wt.schemes)
         defaultTerminal = Get-DefaultTerminal
     }
 }
@@ -130,10 +157,18 @@ function Save-Terminal($request) {
     if ($wt -and $profileGuid -eq $wt.profile) { $profileGuid = '' }
     if ($font -and (-not $wt -or (Get-InstalledNerdFonts) -cnotcontains $font)) { throw "fonte nao instalada: $font" }
     if ($profileGuid -and (-not $wt -or @($wt.profiles.guid) -cnotcontains $profileGuid)) { throw 'perfil do Windows Terminal desconhecido' }
+    $scheme = $null
+    if ($wt -and "$($request.scheme)" -and "$($request.scheme)" -cne $wt.scheme) {
+        $scheme = Get-ColorScheme $wt.schemes | Where-Object { $_.name -ceq $request.scheme }
+        if (-not $scheme) { throw 'esquema de cores desconhecido' }
+    }
+    $size = $request.fontSize -as [int]
+    if (-not $wt -or $size -eq $wt.size) { $size = 0 }
+    if ($size -and ($size -lt 6 -or $size -gt 72)) { throw 'tamanho da fonte: de 6 a 72' }
     if ($default -eq (Get-DefaultTerminal)) { $default = '' }
     if ($default -and -not $Delegations.ContainsKey($default)) { throw 'terminal padrao invalido' }
     Save-TerminalPrefs $request.prefs
-    if ($font -or $profileGuid) { Set-WtSettings $font $profileGuid }
+    if ($font -or $profileGuid -or $scheme -or $size) { Set-WtSettings $font $profileGuid $WtSettingsPath $scheme $size }
     if ($default) { Set-DefaultTerminal $default }
 }
 
@@ -148,6 +183,24 @@ function Get-VsCodeState {
 }
 
 # What "apply" and "export" would change. The repo is public: point at lines that look private.
+# Most installed extensions of the Marketplace, filtered by $text when given. Same service VS Code asks.
+function Search-Gallery($text) {
+    # 8: product, 12: leave out unpublished, 10: search text.
+    $criteria = @(@{ filterType = 8; value = 'Microsoft.VisualStudio.Code' }, @{ filterType = 12; value = '4096' })
+    if ($text) { $criteria += @{ filterType = 10; value = $text } }
+    # sortBy 4: installs. flags 256: include the statistics.
+    $body = @{ filters = @(@{ criteria = $criteria; pageSize = 30; pageNumber = 1; sortBy = 4; sortOrder = 2 }); flags = 256 } | ConvertTo-Json -Depth 6 -Compress
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
+    $answer = Invoke-RestMethod 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -ContentType 'application/json' `
+        -Headers @{ Accept = 'application/json;api-version=3.0-preview.1' } -Body $body -UseBasicParsing -ErrorAction Stop
+    foreach ($e in $answer.results[0].extensions) {
+        [ordered]@{
+            id = "$($e.publisher.publisherName).$($e.extensionName)"; name = $e.displayName; description = "$($e.shortDescription)"
+            installs = [long]($e.statistics | Where-Object { $_.statisticName -eq 'install' }).value
+        }
+    }
+}
+
 function Get-VsCodeDiff {
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Stop-WithError 'instale o git para ver as diferencas' }
     $files = foreach ($name in 'settings.json', 'keybindings.json') {
@@ -388,17 +441,23 @@ function Invoke-AppAction($item) {
 if ($Action -in 'apply', 'undo') {
     $known = @((Get-Tweak).id)
     if (@($itemList | Where-Object { $known -cnotcontains $_ })) { Stop-WithError 'item invalido' }
+} elseif ($Action -eq 'restore') {
+    if ($Items -cne 'ponto-de-restauracao') { Stop-WithError 'item invalido' }
+} elseif ($Action -eq 'mod-set') {
+    if ($Items -cnotmatch '^[a-z0-9-]+=[0-9]\z') { Stop-WithError 'item invalido' }
 } elseif ($Action -eq 'font') {
     if (@($itemList | Where-Object { $NerdFonts -cnotcontains $_ })) { Stop-WithError 'item invalido' }
 } elseif ($Action -eq 'extensions') {
-    if (@($itemList | Where-Object { $extensionList -cnotcontains $_ })) { Stop-WithError 'item invalido' }
+    # Any Marketplace id; code is a .cmd, so nothing but these characters.
+    if (@($itemList | Where-Object { $_ -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9][A-Za-z0-9._-]*\z' })) { Stop-WithError 'item invalido' }
 } elseif (@($itemList | Where-Object { $_ -notmatch $itemPattern })) { Stop-WithError 'item invalido' }
 if ($Action -in 'install', 'update', 'apply', 'undo', 'font', 'extensions' -and -not $itemList) { Stop-WithError 'nenhum item' }
 if ($Action -eq 'search' -and (-not $Source -or $Query -notmatch $queryPattern)) { Stop-WithError 'busca invalida' }
+if ($Action -eq 'gallery' -and $Query -and $Query -notmatch $queryPattern) { Stop-WithError 'busca invalida' }
 
 $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 # TODO: elevating with another account's password writes HKCU tweaks to that account.
-if (-not $elevated -and ($Action -in 'apply', 'undo' -or ($Admin -and $Action -in 'install', 'update', 'probe'))) { exit (Invoke-Elevated) }
+if (-not $elevated -and ($Action -in 'apply', 'undo', 'restore' -or ($Admin -and $Action -in 'install', 'update', 'probe'))) { exit (Invoke-Elevated) }
 
 switch ($Action) {
     'list' { Write-Event (Get-AppList) }
@@ -406,17 +465,39 @@ switch ($Action) {
     'icons' { Write-Event (Get-Icons) }
     'tweaks' { Write-Event (Get-TweakList) }
     'terminal' { Write-Event (Get-TerminalState) }
+    'prompt' {
+        $problem = Get-ThemeError $Query
+        if ($problem) { Stop-WithError $problem }
+        if (-not (Get-Command oh-my-posh -ErrorAction SilentlyContinue)) { Stop-WithError 'oh-my-posh nao instalado' }
+        $theme = if ($Query) { $Query } else { "$PSScriptRoot\themes\amro.omp.json" }
+        Set-Location $PSScriptRoot   # a git repository, so the preview shows the branch part
+        Write-Event @{ ansi = (oh-my-posh print primary --config $theme --shell pwsh --terminal-width 80 | Out-String).TrimEnd() }
+    }
     'terminal-link' {
         try { $null = Connect-Profile $PSScriptRoot } catch { Stop-WithError $_.Exception.Message }
         Write-Event @{ done = $true }
     }
     'terminal-save' {
         # stdin, not an argument: alias commands have quotes that -File would mangle.
-        $reader = New-Object IO.StreamReader ([Console]::OpenStandardInput()), ([Text.Encoding]::UTF8)
-        try { Save-Terminal ($reader.ReadToEnd() | ConvertFrom-Json) } catch { Stop-WithError $_.Exception.Message }
+        try { Save-Terminal (Read-Request) } catch { Stop-WithError $_.Exception.Message }
         Write-Event @{ done = $true }
     }
+    'personalize' { Write-Event (Get-PersonalizeState) }
+    'personalize-set' {
+        try { Save-Personalize (Read-Request) } catch { Stop-WithError $_.Exception.Message }
+        Write-Event @{ done = $true }
+    }
+    'mod-set' {
+        $id, $value = $Items -split '='
+        try { Save-Personalize ([pscustomobject]@{ id = $id; value = [int]$value }) } catch { Stop-WithError $_.Exception.Message }
+        Write-Event @{ done = $true }
+    }
+    'explorer' { Restart-Explorer; Write-Event @{ done = $true } }
     'vscode' { Write-Event (Get-VsCodeState) }
+    'gallery' {
+        try { Write-Event ([ordered]@{ results = @(Search-Gallery $Query) }) }
+        catch { Stop-WithError "Marketplace fora do alcance: $($_.Exception.Message)" }
+    }
     'vscode-diff' { Write-Event (Get-VsCodeDiff) }
     { $_ -in 'vscode-apply', 'vscode-export' } {
         $switches = @('-SoConfig'); if ($Action -eq 'vscode-export') { $switches += '-Exportar' }
@@ -425,6 +506,13 @@ switch ($Action) {
         Write-Event @{ done = $true }
     }
     { $_ -in 'apply', 'undo' } { Invoke-TweakQueue }
+    'restore' {
+        Write-Event ([ordered]@{ item = $Items; status = 'running' })
+        $point = New-RestorePoint
+        if ($point.created) { Write-ToolLine $Items $point.message } else { Write-Event @{ error = $point.message } }
+        Write-Event ([ordered]@{ item = $Items; status = $(if ($point.created) { 'ok' } else { 'fail' }) })
+        Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @() })
+    }
     'module' {
         # Asked for in the interface first. Current user only, from the PowerShell Gallery.
         try {

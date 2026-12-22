@@ -1,4 +1,49 @@
 {
+  "settings": [
+    {"id": "barra-ocultar", "group": "Barra de tarefas", "title": "Ocultar automaticamente", "default": 0, "options": [{"value": 0, "label": "Sempre visível"}, {"value": 1, "label": "Esconder sozinha"}], "special": "autohide"},
+    {"id": "barra-posicao", "group": "Barra de tarefas", "title": "Posição na tela", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarLocation", "default": 3, "options": [{"value": 3, "label": "Embaixo"}, {"value": 1, "label": "Em cima"}, {"value": 0, "label": "Esquerda"}, {"value": 2, "label": "Direita"}], "restart": true},
+    {"id": "barra-alinhamento", "group": "Barra de tarefas", "title": "Alinhamento dos ícones", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "default": 1, "options": [{"value": 1, "label": "Centro"}, {"value": 0, "label": "Esquerda"}]},
+    {"id": "barra-agrupar", "group": "Barra de tarefas", "title": "Juntar janelas do mesmo app", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarGlomLevel", "default": 0, "options": [{"value": 0, "label": "Sempre"}, {"value": 1, "label": "Quando a barra encher"}, {"value": 2, "label": "Nunca"}]},
+    {"id": "barra-busca", "group": "Barra de tarefas", "title": "Busca", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "default": 2, "options": [{"value": 2, "label": "Caixa de pesquisa"}, {"value": 1, "label": "Só o ícone"}, {"value": 0, "label": "Ocultar"}]},
+    {"id": "barra-visao-tarefas", "group": "Barra de tarefas", "title": "Botão Visão de Tarefas", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "default": 1, "options": [{"value": 1, "label": "Mostrar"}, {"value": 0, "label": "Ocultar"}]},
+    {"id": "barra-segundos", "group": "Barra de tarefas", "title": "Segundos no relógio", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowSecondsInSystemClock", "default": 0, "options": [{"value": 0, "label": "Não"}, {"value": 1, "label": "Sim"}], "restart": true},
+    {"id": "barra-monitores", "group": "Barra de tarefas", "title": "Barra nos outros monitores", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "MMTaskbarEnabled", "default": 1, "options": [{"value": 1, "label": "Mostrar"}, {"value": 0, "label": "Ocultar"}], "restart": true},
+    {"id": "icone-rede", "group": "Ícones do sistema", "title": "Rede (Wi-Fi)", "mod": "taskbar-tray-system-icon-tweaks", "name": "hideNetworkIcon", "default": 0, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}]},
+    {"id": "icone-volume", "group": "Ícones do sistema", "title": "Volume", "mod": "taskbar-tray-system-icon-tweaks", "name": "hideVolumeIcon", "default": 0, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}]},
+    {"id": "icone-bateria", "group": "Ícones do sistema", "title": "Bateria", "mod": "taskbar-tray-system-icon-tweaks", "name": "hideBatteryIcon", "default": 0, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}]},
+    {"id": "icone-idioma", "group": "Ícones do sistema", "title": "Idioma do teclado", "mod": "taskbar-tray-system-icon-tweaks", "name": "hideLanguageBar", "default": 0, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}]},
+    {"id": "area-lixeira", "group": "Área de trabalho", "title": "Lixeira", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel", "name": "{645FF040-5081-101B-9F08-00AA002F954E}", "default": 0, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}], "restart": true},
+    {"id": "area-computador", "group": "Área de trabalho", "title": "Este Computador", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel", "name": "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "default": 1, "options": [{"value": 0, "label": "Mostrar"}, {"value": 1, "label": "Ocultar"}], "restart": true},
+    {"id": "tema-apps", "group": "Aparência", "title": "Tema dos aplicativos", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "default": 1, "options": [{"value": 1, "label": "Claro"}, {"value": 0, "label": "Escuro"}]},
+    {"id": "tema-windows", "group": "Aparência", "title": "Tema da barra e do Iniciar", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "default": 1, "options": [{"value": 1, "label": "Claro"}, {"value": 0, "label": "Escuro"}]},
+    {"id": "transparencia", "group": "Aparência", "title": "Efeito de transparência", "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "default": 1, "options": [{"value": 1, "label": "Ligado"}, {"value": 0, "label": "Desligado"}]}
+  ],
+  "presets": [
+    {
+      "id": "seguro", "title": "Seguro",
+      "description": "Privacidade e propagandas. Só risco baixo e tudo pode ser desfeito.",
+      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes"]
+    },
+    {
+      "id": "recomendado", "title": "Recomendado",
+      "description": "O Seguro, mais ajustes de uso diário e remoção de apps que quase ninguém usa. Os removidos só voltam pela Store.",
+      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes",
+        "este-computador", "menu-classico", "game-dvr", "menu-rapido", "app-clipchamp", "app-noticias", "app-clima",
+        "app-bing", "app-ajuda", "app-dicas", "app-office-hub", "app-solitaire", "app-feedback", "app-teams-antigo",
+        "app-cortana"]
+    },
+    {
+      "id": "desempenho", "title": "Desempenho",
+      "description": "Energia e desempenho no máximo: gasta mais bateria e tem itens de risco médio.",
+      "tweaks": ["plano-energia", "sem-suspender-tomada", "game-dvr", "menu-rapido", "apps-segundo-plano",
+        "gpu-scheduling", "system-responsiveness"]
+    },
+    {
+      "id": "desenvolvedor", "title": "Desenvolvedor",
+      "description": "Caminhos longos, modo de desenvolvedor, Python pelo uv e um Explorer mais informativo.",
+      "tweaks": ["caminhos-longos", "modo-desenvolvedor", "python-so-uv", "extensoes", "ocultos", "menu-classico"]
+    }
+  ],
   "tweaks": [
     {
       "id": "telemetria", "category": "Privacidade", "risk": "baixo", "scripts": ["debloat"], "restart": true,

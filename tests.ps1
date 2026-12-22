@@ -61,6 +61,16 @@ $bad = @($tweaks | Where-Object { $_.id -notmatch '^[a-z0-9-]+\z' -or -not $_.ti
 Assert (($tweaks.Count -gt 0) -and ($bad.Count -eq 0)) "tweaks.json entries are complete ($($bad.id -join ', '))"
 Assert (@($tweaks.id | Sort-Object -Unique).Count -eq $tweaks.Count) 'tweaks.json ids are unique'
 
+# Presets only tick boxes, but their names are a promise.
+$presets = (Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 | ConvertFrom-Json).presets
+$lost = @($presets | ForEach-Object { $_.tweaks } | Where-Object { $tweaks.id -cnotcontains $_ })
+Assert (($presets.Count -gt 0) -and ($lost.Count -eq 0)) "every preset id exists ($($lost -join ', '))"
+$seguro = @($tweaks | Where-Object { ($presets | Where-Object id -eq 'seguro').tweaks -contains $_.id })
+Assert ($seguro.Count -and -not ($seguro | Where-Object { $_.risk -ne 'baixo' -or $_.appx })) 'the safe preset is low risk and can be undone'
+$recomendado = ($presets | Where-Object id -eq 'recomendado').tweaks
+Assert (-not ($tweaks | Where-Object { $recomendado -contains $_.id -and $_.risk -ne 'baixo' })) 'the recommended preset is low risk'
+Assert (-not ($seguro | Where-Object { $recomendado -notcontains $_.id })) 'the recommended preset includes the safe one'
+
 # Every run of the old debloat.ps1 created one more "Ultimate Performance" copy.
 Assert (Select-String -Path "$PSScriptRoot\tweaks.ps1" -Pattern 'duplicatescheme \$UltimateTemplate \$OurPlan' -Quiet) 'the power plan copy has a fixed id'
 
@@ -197,6 +207,21 @@ foreach ($id in 'a;calc', 'nao-existe') {
 }
 $answer = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action tweaks | ConvertFrom-Json
 Assert (@($answer.tweaks).Count -eq $tweaks.Count) "engine.ps1 tweaks returns all $($tweaks.Count) entries"
+Assert (@($answer.presets).Count -eq $presets.Count) 'engine.ps1 tweaks returns the presets'
+$out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action restore -Items 'x' | Out-String
+Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) 'engine.ps1 refuses a restore request with another item'
+# Windows drops a second restore point within 24h with just a warning: say what really happened.
+& {
+    $points = New-Object Collections.ArrayList
+    function Get-ComputerRestorePoint { $points }
+    function Enable-ComputerRestore { }
+    function Checkpoint-Computer { $null = $points.Add([pscustomobject]@{ SequenceNumber = 7; Description = 'PC-Config'; CreationTime = '20260101120000.000000-000' }) }
+    $first = New-RestorePoint
+    Assert ($first.created -and $first.message -match '7') 'a new restore point is reported'
+    function Checkpoint-Computer { Write-Warning 'once a day' }
+    $second = New-RestorePoint
+    Assert (-not $second.created -and $second.message -match '24h.*PC-Config') 'a skipped restore point is not reported as created'
+}
 & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item 'winget:a;calc' *> $null
 Assert ($LASTEXITCODE -eq 1) 'install.ps1 refuses an invalid -Item'
 
@@ -239,10 +264,85 @@ $families = 'JetBrainsMono NF', 'CaskaydiaCove NFM', 'MesloLGM Nerd Font', 'JetB
 Assert (((Select-NerdFont $families) -join ',') -eq 'JetBrainsMono NF,CaskaydiaCove NFM,MesloLGM Nerd Font') 'Nerd Fonts with the short NF name are listed'
 $noisy = [string][char]27 + ']7501;state=working' + [char]27 + '\' + [char]27 + '[?25l' + [char]27 + '[2KInstalled'
 Assert ((Remove-Ansi $noisy) -ceq 'Installed') 'terminal escape codes stay out of the job log'
+# Color scheme and font size of the preview reach Windows Terminal, and nothing else does.
+$schemes = Get-ColorScheme @([pscustomobject]@{ name = 'Mine'; background = '#000000' }, [pscustomobject]@{ name = 'Nord'; background = '#111111' })
+Assert (($schemes.name -contains 'Campbell') -and ($schemes.name -contains 'Mine') -and @($schemes | Where-Object name -eq 'Nord').Count -eq 1 -and ($schemes | Where-Object name -eq 'Nord').background -eq '#111111') 'the schemes of the user win over the ones of the repo'
+$wtFile = Join-Path ([IO.Path]::GetTempPath()) "pc-config-wt-$PID.json"
+Set-Content $wtFile '{"profiles":{"defaults":{"font":{"face":"Old","weight":"bold"}},"list":[]}}' -Encoding utf8
+Set-WtSettings '' '' $wtFile ($schemes | Where-Object name -eq 'Dracula') 14
+$after = Read-WtJson $wtFile
+Assert ($after.profiles.defaults.colorScheme -eq 'Dracula' -and $after.schemes[0].name -eq 'Dracula' -and -not $after.schemes[0].PSObject.Properties['builtin']) 'a scheme of the repo is added to settings.json'
+Assert ($after.profiles.defaults.font.size -eq 14 -and $after.profiles.defaults.font.face -eq 'Old' -and $after.profiles.defaults.font.weight -eq 'bold') 'the font size is set and the rest of the font stays'
+Set-WtSettings '' '' $wtFile ($schemes | Where-Object name -eq 'Campbell') 0
+$after = Read-WtJson $wtFile
+Assert ($after.profiles.defaults.colorScheme -eq 'Campbell' -and @($after.schemes).Count -eq 1 -and $after.profiles.defaults.font.size -eq 14) 'a built-in scheme adds nothing'
+$state = Get-WtState $wtFile
+Assert ($state.scheme -eq 'Campbell' -and $state.size -eq 14 -and @($state.schemes).Count -eq 1) 'the preview reads scheme and size back'
+Remove-Item $wtFile, "$wtFile.bak" -ErrorAction SilentlyContinue
+foreach ($theme in '-x', 'C:\nada\x.omp.json', 'a;calc') {
+    Assert ([bool](Get-ThemeError $theme)) "the prompt preview refuses the theme $theme"
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action prompt -Query " $theme" | Out-String
+    Assert (($LASTEXITCODE -eq 1) -and ($out -match '"error"')) "engine.ps1 refuses the theme $theme"
+}
+
 Assert (Select-String -Path "$PSScriptRoot\sandbox.ps1" -Pattern 'winget install --id \$id --exact --source winget' -Quiet) 'sandbox.ps1 installs prerequisites from the winget source'
 
+# Personalization tab: every choice is listed, and only listed values are written.
+. "$PSScriptRoot\personalize.ps1"
+$settings = Get-Setting
+$bad = @($settings | Where-Object { $_.id -notmatch '^[a-z0-9-]+\z' -or -not $_.group -or -not $_.title -or
+        -not ($_.special -or ($_.mod -and $_.name) -or ($_.path -like 'HKCU:\*' -and $_.name)) -or @($_.options.value) -notcontains $_.default })
+Assert ($settings.Count -and -not $bad.Count -and @($settings.id | Sort-Object -Unique).Count -eq $settings.Count) "settings are complete, unique and per user ($($bad.id -join ', '))"
+$scratch = 'HKCU:\Software\PcConfigTests\Setting'
+$choice = [pscustomobject]@{ id = 'x'; path = $scratch; name = 'v'; default = 1; options = @([pscustomobject]@{ value = 0 }, [pscustomobject]@{ value = 1 }) }
+Assert ((Get-SettingValue $choice) -eq 1) 'a setting never written reads as the Windows default'
+Assert ((Set-SettingValue $choice 0) -and (Get-SettingValue $choice) -eq 0) 'a setting is written and read back'
+$refused = $false; try { Set-SettingValue $choice 7 } catch { $refused = $true }
+Assert ($refused -and (Get-RegValue $scratch 'v') -eq 0) 'a value outside the options is not written'
+$tray = 'HKCU:\Software\PcConfigTests\Tray'
+foreach ($n in '1', '2') { Set-Reg "$tray\$n" 'ExecutablePath' "{6D809377-6AF0-444B-8957-A3773F02200E}\App\v$n\chat.exe" 'String' }
+$icons = @(Get-TrayIcon $tray)
+Assert ($icons.Count -eq 1 -and $icons[0].name -eq 'chat' -and $icons[0].shown -eq 0) 'tray icons are one per program'
+Set-TrayIcon 'chat' 1 $tray
+Assert ((Get-RegValue "$tray\1" 'IsPromoted') -eq 1 -and (Get-RegValue "$tray\2" 'IsPromoted') -eq 1) 'every icon of the program is shown together'
+$refused = $false; try { Set-TrayIcon 'other' 1 $tray } catch { $refused = $true }
+Assert $refused 'an unknown tray program is refused'
+# The tray icons of Windows itself only hide through a Windhawk mod (the registry policies are ignored).
+$ModRoot = 'HKCU:\Software\PcConfigTests\Mods'
+$modded = [pscustomobject]@{ id = 'y'; mod = 'tray-mod'; name = 'hideNetworkIcon'; default = 0; options = $choice.options }
+$refused = $false; try { Set-SettingValue $modded 1 } catch { $refused = $_ -match 'tray-mod' }
+Assert ($refused -and -not (Test-SettingAvailable $modded) -and -not (Test-Path "$ModRoot\tray-mod")) 'a mod that is not installed is reported, not written'
+Set-Reg "$ModRoot\tray-mod" 'Version' '1' 'String'
+Assert ((Set-SettingValue $modded 1) -and (Get-RegValue "$ModRoot\tray-mod\Settings" 'hideNetworkIcon') -eq 1) 'the choice is written to the mod settings'
+Assert ([bool](Get-RegValue "$ModRoot\tray-mod" 'SettingsChangeTime')) 'the mod is told to reload'
+Remove-Item 'HKCU:\Software\PcConfigTests' -Recurse -Force
+# Auto-hide is only saved when the shell closes cleanly: restarting Explorer brought the old state back.
+& {
+    $script:barHidden = $true
+    function Get-TaskbarAutoHide { $script:barHidden }
+    function Set-TaskbarAutoHide($on) { $script:barHidden = $on }
+    function Stop-Process { $script:barHidden = $false }
+    function Start-Process { }
+    function Get-Process { $true }
+    function Start-Sleep { }
+    Restart-Explorer
+    Assert $script:barHidden 'restarting Explorer keeps the taskbar auto-hide'
+}
+# PowerShell 5.1 sends "{}", not null, for a command that returned nothing: the app took it as true.
+# Every option of the tab came disabled, and a Windows Terminal that was never opened looked present.
+$state = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action personalize | ConvertFrom-Json
+$plain = $state.settings | Where-Object { $_.id -eq 'barra-alinhamento' }
+Assert ($plain -and $null -eq $plain.missingMod) 'a setting that needs no mod says so with null'
+. "$PSScriptRoot\terminal.ps1"
+Assert ((@{ wt = (Get-WtState "$PSScriptRoot\nao-existe.json") } | ConvertTo-Json -Compress) -eq '{"wt":null}') 'a missing Windows Terminal is sent as null'
+$out = '{"id":"nao-existe","value":1}' | & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action personalize-set | Out-String
+Assert (($LASTEXITCODE -eq 1) -and ($out -match '"error"')) 'engine.ps1 refuses an unknown setting'
+
 # Engine: ids outside the fixed lists are refused; private lines are flagged before an export.
-foreach ($case in @(@('font', 'Comic'), @('extensions', 'evil.extension'))) {
+# Any Marketplace id can be installed now, but only something shaped like one reaches code.cmd.
+$out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action gallery -Query 'a&calc' | Out-String
+Assert (($LASTEXITCODE -eq 1) -and ($out -match 'busca invalida')) 'engine.ps1 refuses a gallery query with shell characters'
+foreach ($case in @(@('font', 'Comic'), @('extensions', 'a&calc.x'), @('extensions', 'sem-ponto'))) {
     $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action $case[0] -Items $case[1] | Out-String
     Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses the $($case[0]) $($case[1])"
 }

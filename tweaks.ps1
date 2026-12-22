@@ -8,8 +8,31 @@ $HighPlan = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 $BalancedPlan = '381b4222-f694-41f0-9685-ff5bb260df2e'
 $DefaultBackup = Join-Path $env:APPDATA 'pc-config\tweaks-backup.json'
 
-function Get-Tweak {
-    (Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).tweaks
+function Get-TweakCatalog {
+    Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+}
+function Get-Tweak { (Get-TweakCatalog).tweaks }
+
+# Needs admin. Windows creates one point per 24h and drops the rest with only a warning, so
+# the answer comes from the list of points, not from the command.
+function New-RestorePoint {
+    $last = { Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Select-Object -Last 1 }
+    $before = & $last
+    $problem = ''
+    try {
+        Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction Stop
+        Checkpoint-Computer -Description 'PC-Config' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningAction SilentlyContinue
+    } catch { $problem = "$_" }
+    $after = & $last
+    if ($after -and (-not $before -or $after.SequenceNumber -ne $before.SequenceNumber)) {
+        return @{ created = $true; message = "ponto de restauracao $($after.SequenceNumber) criado" }
+    }
+    $message = if ($problem) { "ponto de restauracao nao criado: $problem" }
+    elseif ($after) {
+        $when = [Management.ManagementDateTimeConverter]::ToDateTime($after.CreationTime).ToString('dd/MM HH:mm')
+        "o Windows cria um ponto de restauracao por 24h; o ultimo e de $when ($($after.Description))"
+    } else { 'o Windows nao criou o ponto: confira a Protecao do Sistema' }
+    @{ created = $false; message = $message }
 }
 
 function Test-Elevated {
