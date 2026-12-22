@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app is specified but not written yet.
+Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; only phase 0 exists (app list, elevation self-test, tray).
 
 Tamanho: médio
 
@@ -12,6 +12,7 @@ Tamanho: médio
 powershell -NoProfile -File .\tools\check.ps1   # everything
 powershell -NoProfile -File .\tests.ps1         # PowerShell only, 5.1
 pwsh -NoProfile -File .\tests.ps1               # PowerShell only, 7
+cd app; npm install; npm run tauri dev          # run the app
 ```
 **Done means `tools/check.ps1` passes.** If it fails, fix the cause; do not disable the check.
 

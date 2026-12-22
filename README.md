@@ -34,9 +34,15 @@ Baixa o repo para `~\pc-config`, roda todos os scripts na ordem e deixa a pasta 
 
 Num PC já configurado, rode `.\vscode.ps1 -Exportar` antes: o passo `vscode` sobrescreve `settings.json`.
 
-## App desktop (planejado)
+## App desktop (em desenvolvimento)
 
-Os scripts vão ganhar um app com as abas Aplicativos, Otimização e Programação. Ainda não há código: veja o [roadmap](docs/roadmap.md) e a [arquitetura](docs/architecture.md).
+Os scripts estão ganhando um app com as abas Aplicativos, Otimização e Programação. Hoje ele só lista os apps do `apps.json` com o estado de cada um e fica na bandeja. Veja o [roadmap](docs/roadmap.md) e a [arquitetura](docs/architecture.md).
+
+Para rodar em modo dev (Rust, Node.js e Build Tools do Visual Studio instalados):
+
+```powershell
+cd app; npm install; npm run tauri dev
+```
 
 ## Scripts avulsos
 

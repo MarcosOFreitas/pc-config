@@ -2,10 +2,11 @@
 
 Gatilho: fim de cada fase ou mudança de prioridade.
 
-## Agora
-**Fase 0, prova técnica.** Criar `app/` (Tauri 2 + Svelte 5). Uma tela que lista os apps do `apps.json` com estado real. Provar três riscos: JSON do `Microsoft.WinGet.Client`, elevação com progresso, bandeja com janela destruída.
+## Feito
+**Fase 0, prova técnica** (2026-12-22). `app/` lista o `apps.json` com estado real; provados o `Microsoft.WinGet.Client`, a elevação com progresso e a bandeja com janela destruída.
 
-**Fase 1, aba Aplicativos.** Ícones, instalar, atualizar (um, lote, com ou sem admin), adicionar app, bandeja. Regras em `.specs/aplicativos.md`.
+## Agora
+**Fase 1, aba Aplicativos.** Barra de busca em várias origens, ícones, instalar, atualizar (um, lote, com ou sem admin), adicionar app por comando ou pela busca, bandeja completa. Regras em `.specs/aplicativos.md`.
 
 ## Depois
 **Fase 2, aba Otimização.** Extrair `tweaks.json` de `debloat.ps1` e `windows.ps1`, com detectar e desfazer. Regras em `.specs/otimizacao.md`.

@@ -58,8 +58,21 @@ Cortados e por quê:
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
-- Só existe a especificação; nenhum código em `app/`. Próximo passo: fase 0.
+- Fase 0 feita: `app/` lista o `apps.json` com estado real via `engine.ps1`. Próximo passo: fase 1 (busca em várias origens, ícones, instalar, atualizar, adicionar).
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
+
+Provado em 2026-12-22 na máquina do dono, app em modo dev (`npm run tauri dev`):
+- `Microsoft.WinGet.Client` 1.30.320 no 5.1 (instalado com `-Scope CurrentUser`): 163 pacotes em ~1 s; lista completa na tela em ~3,7 s.
+- Elevação: UAC aceito e 5 passos com `admin: true` chegaram na tela. UAC recusado não foi testado.
+- Bandeja: fechar destrói o WebView2 e mantém o processo (89 MB em build debug); segunda execução recria a janela no mesmo processo. Clique no ícone e menu (Abrir, Sair) não foram testados.
+- Não testado: build de release, instalador, máquina limpa.
+- Nessa sessão, winget não reconhecia lazygit, zoxide, eza, bat, fd, fzf e jq; o app mostra o que o winget responde.
+
+Armadilhas do app:
+- `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
+- Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
+- Criar janela dentro de handler de evento trava no Windows: criar em outra thread.
+- `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 
 ## Pendências e próximos passos
 - Rodar `windows.ps1` (cabe no Sandbox: `.\sandbox.ps1 -Passos windows`) e, depois, numa máquina real.

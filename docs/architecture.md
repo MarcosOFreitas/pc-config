@@ -2,7 +2,7 @@
 
 Gatilho: novo módulo, integração ou mudança no modo de chamar o motor.
 
-O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5. **O app ainda não existe no código**; veja `docs/roadmap.md`.
+O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. Hoje ele lista os apps, testa a elevação e fica na bandeja; o resto está em `docs/roadmap.md`.
 
 ## Componentes
 ```mermaid
@@ -44,8 +44,13 @@ O app localiza o repo pela pasta configurada (padrão `~\pc-config`, a mesma do 
 ## Desenvolver
 Precisa de Rust (toolchain MSVC), Node.js e Build Tools do Visual Studio com C++. O Build Tools não está no `apps.json`. O usuário final precisa só do WebView2, que o Windows 11 traz.
 
+```powershell
+cd app; npm install; npm run tauri dev
+```
+
 ## Não verificado
-- Instalar e usar o `Microsoft.WinGet.Client` a partir do Windows PowerShell 5.1 numa máquina limpa.
+- Instalar o `Microsoft.WinGet.Client` numa máquina limpa.
+- Build de release e instalador.
 - Rodar o app no Windows Sandbox (depende do WebView2 lá).
 
 Decisões: `docs/adr/indice.md`.
