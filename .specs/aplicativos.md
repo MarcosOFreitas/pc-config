@@ -36,7 +36,7 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 ## Tela
 1. Lista ou blocos, escolha guardada na janela. Os dois usam a mesma marcação (`AppItem.svelte`); só o CSS muda.
 2. Filtro por estado (todos, instalados, atualizações, faltando). Ação em lote nunca atinge item escondido por filtro ou categoria.
-3. A barra de ações aparece quando há seleção e mostra só o que se aplica. Ações de um app ficam no menu `⋯`.
+3. A barra de ações aparece quando há seleção e mostra só o que se aplica. Em cada app: instalar ou atualizar, o ícone de desinstalar (se instalado) e o menu `⋯` (mover, tirar da lista).
 4. Animação só em resposta a um clique, curta, e nenhuma quando o Windows pede menos movimento.
 
 ## Desinstalar

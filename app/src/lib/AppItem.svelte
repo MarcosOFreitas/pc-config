@@ -57,13 +57,21 @@
         {app.update ? 'Atualizar' : 'Instalar'}
       </button>
     {/if}
+    {#if app.installed}
+      <button
+        class="small quiet remove"
+        onclick={onuninstall}
+        disabled={busy}
+        title="Desinstalar"
+        aria-label={`Desinstalar ${app.name}`}
+      >
+        <Icon name="trash" />
+      </button>
+    {/if}
     <button class="small quiet" popovertarget={id} style:anchor-name={`--${id}`} aria-label={`Mais opções de ${app.name}`}>
       <Icon name="more" />
     </button>
     <div bind:this={menu} {id} popover class="menu" style:position-anchor={`--${id}`}>
-      {#if app.installed}
-        <button onclick={() => choose(onuninstall)} disabled={busy}><Icon name="trash" />Desinstalar…</button>
-      {/if}
       {#if others.length}
         <label>
           Mover para
@@ -89,6 +97,10 @@
   /* Three short dots: heavier than the other icons so they read. */
   [popovertarget] :global(svg) {
     stroke-width: 3;
+  }
+  .remove:hover:enabled {
+    color: var(--warn);
+    border-color: var(--warn);
   }
   li.picked {
     background: var(--surface-2);
