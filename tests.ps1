@@ -64,6 +64,14 @@ Assert (@($tweaks.id | Sort-Object -Unique).Count -eq $tweaks.Count) 'tweaks.jso
 $twice = @($tweaks | Where-Object { $_.restart -and $_.description -match 'reinici' })
 Assert ($twice.Count -eq 0) "no description repeats the restart note ($($twice.id -join ', '))"
 
+$odd = @($tweaks | Where-Object { @('baixo', 'medio', 'alto') -cnotcontains $_.risk })
+Assert ($odd.Count -eq 0) "every tweak has a known risk ($($odd.id -join ', '))"
+# Two tweaks writing one value would undo each other.
+$written = @($tweaks | ForEach-Object { $_.registry } | Where-Object { $_ } | ForEach-Object { "$($_.path)\$($_.name)".ToLower() })
+$repeated = @($written | Group-Object | Where-Object Count -gt 1)
+Assert ($repeated.Count -eq 0) "no registry value belongs to two tweaks ($($repeated.Name -join ', '))"
+Assert (-not ($tweaks | ForEach-Object { $_.services } | Where-Object { $_ -and -not $_.default })) 'every service says its Windows default'
+
 # Presets only tick boxes, but their names are a promise.
 $presets = (Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 | ConvertFrom-Json).presets
 $lost = @($presets | ForEach-Object { $_.tweaks } | Where-Object { $tweaks.id -cnotcontains $_ })
@@ -73,6 +81,8 @@ Assert ($seguro.Count -and -not ($seguro | Where-Object { $_.risk -ne 'baixo' -o
 $recomendado = ($presets | Where-Object id -eq 'recomendado').tweaks
 Assert (-not ($tweaks | Where-Object { $recomendado -contains $_.id -and $_.risk -ne 'baixo' })) 'the recommended preset is low risk'
 Assert (-not ($seguro | Where-Object { $recomendado -notcontains $_.id })) 'the recommended preset includes the safe one'
+$inPresets = @($presets | ForEach-Object { $_.tweaks })
+Assert (-not ($tweaks | Where-Object { $_.risk -eq 'alto' -and $inPresets -contains $_.id })) 'no preset ticks a high risk tweak'
 
 # Every run of the old debloat.ps1 created one more "Ultimate Performance" copy.
 Assert (Select-String -Path "$PSScriptRoot\tweaks.ps1" -Pattern 'duplicatescheme \$UltimateTemplate \$OurPlan' -Quiet) 'the power plan copy has a fixed id'
@@ -88,9 +98,11 @@ foreach ($n in 'engine', 'install') {
 $scratch = 'HKCU:\Software\PcConfigTests\Tweak'
 $backup = Join-Path $env:TEMP 'pc-config-tests\backup.json'
 Set-Reg $scratch old 5
+Set-Reg $scratch bytes ([byte[]](1, 2, 3)) 'Binary'
 $sample = [pscustomobject]@{ id = 'sample'; registry = @(
         [pscustomobject]@{ path = $scratch; name = 'old'; value = 1 }
         [pscustomobject]@{ path = $scratch; name = 'new'; value = 'x'; type = 'String' }
+        [pscustomobject]@{ path = $scratch; name = 'bytes'; value = @(144, 18, 7); type = 'Binary' }
         [pscustomobject]@{ path = "$scratch\Sub"; name = '(default)'; value = ''; type = 'String'; removeKey = "$scratch\Sub" }
     )
 }
@@ -100,6 +112,7 @@ Assert ((Invoke-Tweak $sample 'apply' $backup) -eq 'ja') 'applying twice does no
 $null = Invoke-Tweak $sample 'undo' $backup
 $key = Get-Item -LiteralPath $scratch
 Assert (((Get-RegValue $scratch 'old') -eq 5) -and ($key.GetValueNames() -notcontains 'new') -and -not (Test-Path "$scratch\Sub")) 'undo restores the old value and removes what apply created'
+Assert (("$(Get-RegValue $scratch 'bytes')" -eq '1 2 3') -and ("$($key.GetValueKind('bytes'))" -eq 'Binary')) 'undo restores a binary value'
 
 # Undo of something that is neither applied nor saved must not write the Windows default.
 Set-Reg $scratch old 7

@@ -60,7 +60,8 @@
     </button>
   </div>
   {#each tabs as [name, icon]}
-    {const categories = $derived(name === 'Aplicativos' && tab === name && !collapsed && nav.categories.length > 0)}
+    {const side = $derived(name === 'Aplicativos' ? nav : name === 'Otimização' ? nav.tweaks : null)}
+    {const categories = $derived(side && tab === name && !collapsed && side.categories.length > 0)}
     <div class={['entry', { last: name === 'Ajustes' }]}>
       <button
         class={['tab', { active: tab === name }]}
@@ -83,17 +84,19 @@
         </button>
       {/if}
     </div>
-    {#if categories && settings.categoriesOpen}
+    {#if side && categories && settings.categoriesOpen}
       <ul aria-label="Categorias">
-        <li><button aria-current={nav.view === ''} onclick={() => nav.pick('')}>Todas</button></li>
-        {#each nav.categories as category (category.name)}
+        <li><button aria-current={side.view === ''} onclick={() => side.pick('')}>Todas</button></li>
+        {#each side.categories as category (category.name)}
           <li>
-            <button aria-current={nav.view === category.name} onclick={() => nav.pick(category.name)}>
+            <button aria-current={side.view === category.name} onclick={() => side.pick(category.name)}>
               <span>{category.name}</span><small>{category.count}</small>
             </button>
           </li>
         {/each}
-        <li><button onclick={() => nav.add()}><Icon name="plus" />Nova categoria</button></li>
+        {#if side === nav}
+          <li><button onclick={() => nav.add()}><Icon name="plus" />Nova categoria</button></li>
+        {/if}
       </ul>
     {/if}
   {/each}
@@ -196,7 +199,7 @@
   }
   ul button {
     width: 100%;
-    padding: 3px 10px;
+    padding: 2px 10px;
     gap: 6px;
   }
   ul span {

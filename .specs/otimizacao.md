@@ -2,7 +2,7 @@
 
 Gatilho: ao alterar debloat, energia, desempenho ou preferências do Windows.
 
-1. Cobre o que `debloat.ps1` e `windows.ps1` fazem hoje: apps pré-instalados, telemetria, anúncios, Explorer, desempenho, energia, aparência, barra, Iniciar. Novos ajustes entram aqui.
+1. Cobre o que `debloat.ps1` e `windows.ps1` fazem e mais ajustes só do app. Categorias: Telemetria, Privacidade, IA, Anúncios, Animações, Barra e Iniciar, Explorer, Desempenho, Energia, Jogos, Atualizações, Sistema, Desenvolvimento, Pré-instalados.
 2. Fonte única: um `tweaks.json` lido pelos scripts e pelo app. Nenhum ajuste duplicado no código.
 3. Cada item tem: id, categoria, título, explicação, risco, detectar, aplicar e desfazer.
 4. A tela mostra o estado real detectado. Nada vem marcado como aplicado sem leitura.
@@ -11,16 +11,20 @@ Gatilho: ao alterar debloat, energia, desempenho ou preferências do Windows.
 7. Registro passa por `lib.ps1` (`Set-Reg`, `Get-RegValue`). Valor bloqueado (UCPD) aparece como "bloqueado pelo Windows".
 8. Manter as travas do Python (`PIP_REQUIRE_VIRTUALENV`, `UV_PYTHON_PREFERENCE`).
 9. Windhawk: só restaurar e exportar configurações (não há comando de instalação).
-10. Preset só marca os itens; quem aplica é o usuário. `seguro`: risco baixo e tudo com desfazer. `recomendado`: risco baixo e inclui o `seguro`. O `tests.ps1` cobra isso.
+10. Preset só marca os itens; quem aplica é o usuário. `seguro`: risco baixo e tudo com desfazer. `recomendado`: risco baixo e inclui o `seguro`. Nenhum preset marca item de risco alto. O `tests.ps1` cobra isso.
 11. Há um botão de ponto de restauração. O Windows cria um por 24 h e ignora o resto só com aviso: a resposta vem da lista de pontos (`New-RestorePoint`), nunca do comando.
 
 12. Filtro por estado (todos, não aplicados, aplicados). Aplicar nunca atinge item escondido pelo filtro.
 13. Item com `restart: true` não repete "reiniciar" na descrição: a tela já acrescenta o aviso.
+14. Risco: `baixo`; `medio` (perde um conforto ou recurso secundário); `alto` (perde uma função do PC ou uma proteção). Aplicar item `alto` pede confirmação com a descrição na tela. Não entram ajustes que desligam o Defender, o firewall, o UAC ou o Windows Update.
+15. Categorias na barra lateral (seletor quando ela está recolhida), filtro por nível (recomendados, médio, alto) e selo "Recomendado" nos itens do preset `recomendado`.
+16. Ajuste novo só do app tem `"scripts": []`: `debloat.ps1` e `windows.ps1` não passam a aplicar nada sem decisão explícita.
+17. Duas entradas não gravam o mesmo valor de registro (o desfazer de uma quebraria a outra).
 
 ## Formato do `tweaks.json`
 Três listas: `tweaks`, `presets` (`id`, `title`, `description`, `tweaks` com ids) e `settings` (ver `.specs/personalizacao.md`).
 
-Cada item de `tweaks` tem `id` (`a-z0-9-`), `category`, `title`, `description`, `risk` (`baixo` ou `medio`), `scripts` (`debloat`, `windows`), `restart` opcional e ao menos um efeito:
+Cada item de `tweaks` tem `id` (`a-z0-9-`), `category`, `title`, `description`, `risk` (`baixo`, `medio` ou `alto`), `scripts` (`debloat`, `windows` ou vazio), `restart` opcional e ao menos um efeito:
 
 | Campo | Efeito | Desfazer |
 |---|---|---|

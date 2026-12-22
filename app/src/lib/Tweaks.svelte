@@ -4,6 +4,7 @@
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
   import JobPanel from './JobPanel.svelte'
+  import { nav } from './nav.svelte'
   import Segmented from './Segmented.svelte'
   import type { JobState, Preset, Tweak } from './types'
 
@@ -14,7 +15,7 @@
   let selected = $state<string[]>([])
   let job = $state<JobState>({ running: false, action: '', lines: [] })
 
-  // Ids waiting for the "cannot be undone" confirmation.
+  // Ids waiting for the confirmation of what is high risk or cannot be undone.
   let pending = $state<string[]>([])
   let confirm: HTMLDialogElement
 
@@ -26,17 +27,35 @@
     pending: (t) => t.applied !== true,
     applied: (t) => t.applied === true,
   }
-  const visible = $derived(tweaks.filter(matches[filter]))
+  type Level = 'all' | 'recomendado' | 'medio' | 'alto'
+  let level = $state<Level>('all')
+  const recommended = $derived(presets.find((p) => p.id === 'recomendado')?.tweaks ?? [])
+  const atLevel = (t: Tweak) => level === 'all' || (level === 'recomendado' ? recommended.includes(t.id) : t.risk === level)
+  const names = $derived([...new Set(tweaks.map((t) => t.category))])
+  const visible = $derived(
+    tweaks.filter((t) => matches[filter](t) && atLevel(t) && (!nav.tweaks.view || t.category === nav.tweaks.view)),
+  )
   const categories = $derived([...new Set(visible.map((t) => t.category))])
+  $effect(() => {
+    nav.tweaks.categories = names.map((name) => ({ name, count: tweaks.filter((t) => t.category === name).length }))
+  })
+  const inCategory = (name: string) => tweaks.filter((t) => t.category === name)
+  function showAll() {
+    filter = 'all'
+    level = 'all'
+    nav.tweaks.view = ''
+  }
   // Nothing hidden by the filter is ever applied.
   const toApply = $derived(visible.filter((t) => t.applied !== true && selected.includes(t.id)).map((t) => t.id))
   const count = (which: Filter) => tweaks.filter(matches[which]).length
 
   function preset(chosen: Preset) {
-    // A preset ticks what is left to apply: it has to be on screen.
-    if (filter === 'applied') filter = 'all'
+    // A preset ticks what is left to apply: all of it has to be on screen.
+    showAll()
     selected = left(chosen)
   }
+  const needsConfirm = (t: Tweak) => !t.undo || t.risk === 'alto'
+  const risky = $derived(tweaks.filter((t) => t.risk === 'alto' && pending.includes(t.id)))
   const irreversible = $derived(tweaks.filter((t) => !t.undo && pending.includes(t.id)))
   // A preset is on while the ticked boxes are exactly what is left of it.
   const left = (preset: Preset) => preset.tweaks.filter((id) => tweaks.some((t) => t.id === id && t.applied !== true))
@@ -77,7 +96,7 @@
 
   function apply(ids: string[]) {
     pending = ids
-    if (tweaks.some((t) => !t.undo && ids.includes(t.id))) confirm.showModal()
+    if (tweaks.some((t) => needsConfirm(t) && ids.includes(t.id))) confirm.showModal()
     else run('apply', ids)
   }
 
@@ -117,6 +136,18 @@
     ]}
     onchange={(next) => (filter = next)}
   />
+  <select aria-label="Nível" bind:value={level}>
+    <option value="all">Todos os níveis</option>
+    <option value="recomendado">Recomendados</option>
+    <option value="medio">Risco médio</option>
+    <option value="alto">Risco alto</option>
+  </select>
+  {#if nav.categoriesHidden}
+    <select aria-label="Categoria" bind:value={nav.tweaks.view}>
+      <option value="">Todas as categorias</option>
+      {#each names as name (name)}<option value={name}>{name} ({inCategory(name).length})</option>{/each}
+    </select>
+  {/if}
   <span class="spacer"></span>
   <button onclick={() => run('restore', ['ponto-de-restauracao'])} disabled={job.running}>
     <Icon name="shield" />Criar ponto de restauração
@@ -140,11 +171,11 @@
 </p>
 
 {#if tweaks.length && !visible.length}
-  <p class="muted">Nada com esse filtro. <button onclick={() => (filter = 'all')}>Mostrar todos</button></p>
+  <p class="muted">Nada com esse filtro. <button onclick={showAll}>Mostrar todos</button></p>
 {/if}
 {#each categories as category (category)}
   <section>
-    <h3>{category}</h3>
+    <h3>{category} <span class="muted">{inCategory(category).filter((t) => t.applied).length}/{inCategory(category).length} aplicados</span></h3>
     <ul class="items">
       {#each visible.filter((t) => t.category === category) as tweak (tweak.id)}
         <li>
@@ -157,7 +188,9 @@
             {tweak.title}
             <small>
               {tweak.description}
+              {#if recommended.includes(tweak.id)}<span class="badge ok">Recomendado</span>{/if}
               {#if tweak.risk === 'medio'}<span class="badge warn">Risco médio</span>{/if}
+              {#if tweak.risk === 'alto'}<span class="badge danger">Risco alto</span>{/if}
               {#if tweak.restart}<span class="badge">Vale após reiniciar</span>{/if}
               {#if !tweak.undo}<span class="badge">Sem desfazer</span>{/if}
             </small>
@@ -183,11 +216,19 @@
 {/each}
 
 <dialog bind:this={confirm} aria-labelledby="confirm-title">
-  <h3 id="confirm-title">Sem desfazer pelo app</h3>
-  <p>Para ter de volta, só reinstalando pela Microsoft Store:</p>
-  <ul>
-    {#each irreversible as tweak (tweak.id)}<li>{tweak.title}</li>{/each}
-  </ul>
+  <h3 id="confirm-title">Confira antes de aplicar</h3>
+  {#if risky.length}
+    <p><strong class="danger">Risco alto</strong>: pode tirar uma função ou uma proteção do PC.</p>
+    <ul>
+      {#each risky as tweak (tweak.id)}<li><strong>{tweak.title}.</strong> {tweak.description}</li>{/each}
+    </ul>
+  {/if}
+  {#if irreversible.length}
+    <p>Sem desfazer pelo app. Para ter de volta, só reinstalando pela Microsoft Store:</p>
+    <ul>
+      {#each irreversible as tweak (tweak.id)}<li>{tweak.title}</li>{/each}
+    </ul>
+  {/if}
   <form method="dialog" class="row">
     <button>Cancelar</button>
     <button class="primary" onclick={() => run('apply', pending)}>Aplicar {pending.length}</button>
@@ -206,6 +247,19 @@
   }
   .spacer {
     flex: 1;
+  }
+  .danger {
+    color: var(--danger);
+  }
+  h3 span {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: normal;
+    margin-left: 6px;
+  }
+  dialog ul {
+    max-height: 30vh;
+    overflow-y: auto;
   }
   .presets {
     margin-top: 10px;

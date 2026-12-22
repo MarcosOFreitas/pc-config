@@ -27,7 +27,7 @@ export type Tweak = {
   category: string
   title: string
   description: string
-  risk: 'baixo' | 'medio'
+  risk: 'baixo' | 'medio' | 'alto'
   restart: boolean
   undo: boolean
   applied: boolean | null

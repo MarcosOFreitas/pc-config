@@ -27,6 +27,8 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | `windows.ps1` não grava `StuckRects3` | Briga com o auto-ocultar do `mac-island-dock` |
 | `windows.ps1` define `PIP_REQUIRE_VIRTUALENV` e `UV_PYTHON_PREFERENCE` | Perder as travas do Python |
 | Itens do `tweaks.json` completos e com id único | Ajuste que não faz nada ou sobrescreve o backup de outro |
+| Risco conhecido, nenhum valor de registro em dois ajustes, serviço com padrão do Windows, nenhum preset com risco alto | Desfazer de um ajuste quebrando outro; preset marcando item perigoso |
+| Desfazer devolve valor binário | Máscara de efeitos visuais perdida |
 | Cópia do plano de energia com GUID fixo | Um plano novo a cada execução do `debloat.ps1` |
 | `engine.ps1` e `install.ps1` leem o `apps.json` como UTF-8 | Nome acentuado quebrado no 5.1 |
 | `terminal.json` ausente mantém o perfil; nomes de alias perigosos recusados; ida e volta | Preferências quebrando o perfil ou `Alias:..` |

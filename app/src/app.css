@@ -10,6 +10,7 @@
   --accent: #7c8cff;
   --ok: #4ccf8e;
   --warn: #f2b84b;
+  --danger: #ff7b72;
   --radius: 10px;
   color-scheme: dark;
   font: var(--font-size, 14px) / 1.45 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
@@ -26,6 +27,7 @@
   --accent: #3f4ecb;
   --ok: #146c43;
   --warn: #855300;
+  --danger: #b42318;
   color-scheme: light;
 }
 

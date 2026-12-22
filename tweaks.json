@@ -22,31 +22,47 @@
     {
       "id": "seguro", "title": "Seguro",
       "description": "Privacidade e propagandas. Só risco baixo e tudo pode ser desfeito.",
-      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes"]
+      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes", "tel-digitacao", "tel-fala", "tel-feedback", "tel-atividade", "tel-idioma-sites", "dicas-tela-bloqueio", "anuncios-configuracoes", "anuncios-explorer", "aviso-conta", "tela-boas-vindas"]
     },
     {
       "id": "recomendado", "title": "Recomendado",
-      "description": "O Seguro, mais ajustes de uso diário e remoção de apps que quase ninguém usa. Os removidos só voltam pela Store.",
-      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes",
-        "este-computador", "menu-classico", "game-dvr", "menu-rapido", "app-clipchamp", "app-noticias", "app-clima",
-        "app-bing", "app-ajuda", "app-dicas", "app-office-hub", "app-solitaire", "app-feedback", "app-teams-antigo",
-        "app-cortana"]
+      "description": "O Seguro, mais ajustes de uso diário, sem Copilot e Recall, e remoção de apps que quase ninguém usa. Os removidos só voltam pela Store.",
+      "tweaks": ["telemetria", "id-publicidade", "sugestoes", "bing-iniciar", "recomendados-iniciar", "extensoes", "tel-digitacao", "tel-fala", "tel-feedback", "tel-atividade", "tel-idioma-sites", "dicas-tela-bloqueio", "anuncios-configuracoes", "anuncios-explorer", "aviso-conta", "tela-boas-vindas", "este-computador", "menu-classico", "game-dvr", "menu-rapido", "fim-tarefa", "entrega-otimizada", "ia-copilot", "ia-recall", "ia-click-to-do", "app-clipchamp", "app-noticias", "app-clima", "app-bing", "app-ajuda", "app-dicas", "app-office-hub", "app-solitaire", "app-feedback", "app-teams-antigo", "app-cortana", "app-devhome", "app-familia", "app-linkedin", "app-skype", "app-realidade-mista", "app-visualizador-3d", "app-paint-3d"]
+    },
+    {
+      "id": "privacidade", "title": "Privacidade",
+      "description": "Tudo de telemetria, anúncios de ID e localização. Tem itens de risco médio.",
+      "tweaks": ["telemetria", "tel-digitacao", "tel-fala", "tel-feedback", "tel-atividade", "tel-idioma-sites", "tel-compatibilidade", "tel-edge", "tel-erros", "id-publicidade", "localizacao", "ia-recall"]
+    },
+    {
+      "id": "sem-ia", "title": "Sem IA",
+      "description": "Tira Copilot, Recall e a IA dos apps do Windows. Tem item de risco médio e remove o app Copilot.",
+      "tweaks": ["ia-copilot", "ia-recall", "ia-click-to-do", "ia-bloco-de-notas", "ia-paint", "ia-edge", "ia-servico", "app-copilot"]
+    },
+    {
+      "id": "sem-animacoes", "title": "Sem animações",
+      "description": "Visual seco e mais rápido em PC fraco.",
+      "tweaks": ["anim-efeitos", "anim-janelas", "anim-barra", "menu-rapido", "transparencia", "espiar-area", "sombra-icones"]
+    },
+    {
+      "id": "jogos", "title": "Jogos",
+      "description": "Sem gravação em segundo plano e sem atalhos que interrompem. Tem itens de risco médio.",
+      "tweaks": ["plano-energia", "game-dvr", "game-bar", "aceleracao-mouse", "teclas-aderencia", "gpu-scheduling", "system-responsiveness"]
     },
     {
       "id": "desempenho", "title": "Desempenho",
       "description": "Energia e desempenho no máximo: gasta mais bateria e tem itens de risco médio.",
-      "tweaks": ["plano-energia", "sem-suspender-tomada", "game-dvr", "menu-rapido", "apps-segundo-plano",
-        "gpu-scheduling", "system-responsiveness"]
+      "tweaks": ["plano-energia", "sem-suspender-tomada", "game-dvr", "menu-rapido", "apps-segundo-plano", "gpu-scheduling", "system-responsiveness", "atraso-inicializacao", "edge-segundo-plano"]
     },
     {
       "id": "desenvolvedor", "title": "Desenvolvedor",
       "description": "Caminhos longos, modo de desenvolvedor, Python pelo uv e um Explorer mais informativo.",
-      "tweaks": ["caminhos-longos", "modo-desenvolvedor", "python-so-uv", "extensoes", "ocultos", "menu-classico"]
+      "tweaks": ["caminhos-longos", "modo-desenvolvedor", "python-so-uv", "extensoes", "ocultos", "menu-classico", "fim-tarefa"]
     }
   ],
   "tweaks": [
     {
-      "id": "telemetria", "category": "Privacidade", "risk": "baixo", "scripts": ["debloat"], "restart": true,
+      "id": "telemetria", "category": "Telemetria", "risk": "baixo", "scripts": ["debloat"], "restart": true,
       "title": "Desligar telemetria",
       "description": "Coleta de diagnóstico no mínimo e serviços DiagTrack e dmwappushservice desativados.",
       "registry": [
@@ -55,6 +71,77 @@
       "services": [
         { "name": "DiagTrack", "default": "Automatic" },
         { "name": "dmwappushservice", "default": "Manual" }
+      ]
+    },
+    {
+      "id": "tel-digitacao", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Não coletar digitação e escrita à mão",
+      "description": "Sem amostras do que você digita ou escreve, nem coleta de contatos.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Input\\TIPC", "name": "Enabled", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitInkCollection", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\InputPersonalization", "name": "RestrictImplicitTextCollection", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore", "name": "HarvestContacts", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Personalization\\Settings", "name": "AcceptedPrivacyPolicy", "value": 0 }
+      ]
+    },
+    {
+      "id": "tel-fala", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Desligar reconhecimento de fala on-line",
+      "description": "A voz não é enviada à Microsoft; o ditado on-line para.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "name": "HasAccepted", "value": 0 }
+      ]
+    },
+    {
+      "id": "tel-feedback", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Sem pedidos de opinião",
+      "description": "O Windows para de perguntar o que você está achando.",
+      "registry": [
+        { "path": "HKCU:\\SOFTWARE\\Microsoft\\Siuf\\Rules", "name": "NumberOfSIUFInPeriod", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "DoNotShowFeedbackNotifications", "value": 1 }
+      ]
+    },
+    {
+      "id": "tel-atividade", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Não enviar histórico de atividades",
+      "description": "Os apps e arquivos usados não vão para a conta Microsoft.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "PublishUserActivities", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "UploadUserActivities", "value": 0 }
+      ]
+    },
+    {
+      "id": "tel-idioma-sites", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Não informar seus idiomas aos sites",
+      "description": "Sites não leem a lista de idiomas do Windows.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\International\\User Profile", "name": "HttpAcceptLanguageOptOut", "value": 1 }
+      ]
+    },
+    {
+      "id": "tel-compatibilidade", "category": "Telemetria", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar telemetria de compatibilidade",
+      "description": "O Windows não relata quais programas você usa para testes de compatibilidade.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat", "name": "AITEnable", "value": 0 }
+      ]
+    },
+    {
+      "id": "tel-edge", "category": "Telemetria", "risk": "baixo", "scripts": [],
+      "title": "Desligar diagnóstico do Edge",
+      "description": "Sem dados de uso e de navegação para personalização. O Edge passa a dizer que é gerenciado pela organização.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "PersonalizationReportingEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "DiagnosticData", "value": 0 }
+      ]
+    },
+    {
+      "id": "tel-erros", "category": "Telemetria", "risk": "medio", "scripts": [],
+      "title": "Desligar o Relatório de Erros",
+      "description": "Falhas de programas deixam de ser enviadas e de gerar relatório para suporte.",
+      "services": [
+        { "name": "WerSvc", "default": "Manual" }
       ]
     },
     {
@@ -67,7 +154,100 @@
       ]
     },
     {
-      "id": "sugestoes", "category": "Anúncios e sugestões", "risk": "baixo", "scripts": ["debloat"],
+      "id": "localizacao", "category": "Privacidade", "risk": "medio", "scripts": [], "restart": true,
+      "title": "Desligar a localização",
+      "description": "Mapas, clima, fuso automático e outros apps deixam de saber onde o PC está.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors", "name": "DisableLocation", "value": 1 }
+      ]
+    },
+    {
+      "id": "encontrar-dispositivo", "category": "Privacidade", "risk": "medio", "scripts": [],
+      "title": "Desligar Localizar meu dispositivo",
+      "description": "Num notebook perdido ou roubado, não dá para ver onde ele está.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\FindMyDevice", "name": "AllowFindMyDevice", "value": 0 }
+      ]
+    },
+    {
+      "id": "ia-copilot", "category": "IA", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar o Copilot do Windows",
+      "description": "Tira o botão, o atalho e o menu de contexto do Copilot.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowCopilotButton", "value": 0 },
+        { "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked", "name": "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", "value": "", "type": "String" }
+      ]
+    },
+    {
+      "id": "ia-recall", "category": "IA", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar o Recall",
+      "description": "O Windows não grava fotos da tela para a busca com IA.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "value": 1 },
+        { "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "AllowRecallEnablement", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "TurnOffSavingSnapshots", "value": 1 }
+      ]
+    },
+    {
+      "id": "ia-click-to-do", "category": "IA", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar o Click to Do",
+      "description": "Sem análise do que está na tela para sugerir ações.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableClickToDo", "value": 1 },
+        { "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableClickToDo", "value": 1 }
+      ]
+    },
+    {
+      "id": "ia-bloco-de-notas", "category": "IA", "risk": "baixo", "scripts": [],
+      "title": "Sem IA no Bloco de Notas",
+      "description": "Tira reescrever e resumir.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\WindowsNotepad", "name": "DisableAIFeatures", "value": 1 }
+      ]
+    },
+    {
+      "id": "ia-paint", "category": "IA", "risk": "baixo", "scripts": [],
+      "title": "Sem IA no Paint",
+      "description": "Tira Cocreator, preenchimento e apagamento generativos e remoção de fundo.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableCocreator", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableGenerativeFill", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableImageCreator", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableGenerativeErase", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "name": "DisableRemoveBackground", "value": 1 }
+      ]
+    },
+    {
+      "id": "ia-edge", "category": "IA", "risk": "baixo", "scripts": [],
+      "title": "Sem IA no Edge",
+      "description": "Tira a barra lateral, o Copilot e a busca no histórico com IA. O Edge passa a dizer que é gerenciado pela organização.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "HubsSidebarEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "CopilotPageContext", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "CopilotCDPPageContext", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "Microsoft365CopilotChatIconEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "EdgeHistoryAISearchEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "ComposeInlineEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "NewTabPageBingChatEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "BuiltInAIAPIsEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "AIGenThemesEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "GenAILocalFoundationalModelSettings", "value": 1 }
+      ]
+    },
+    {
+      "id": "ia-servico", "category": "IA", "risk": "medio", "scripts": [],
+      "title": "Desativar o serviço de IA local",
+      "description": "Recursos de IA que rodam no PC (Copilot+) deixam de funcionar.",
+      "services": [
+        { "name": "WSAIFabricSvc", "default": "Automatic" }
+      ]
+    },
+    { "id": "app-copilot", "category": "IA", "risk": "baixo", "scripts": [], "title": "Remover o app Copilot", "description": "Assistente da Microsoft.", "appx": "Microsoft.Copilot" },
+    {
+      "id": "sugestoes", "category": "Anúncios", "risk": "baixo", "scripts": ["debloat"],
       "title": "Sem sugestões e instalações silenciosas",
       "description": "O Windows deixa de sugerir e instalar apps sozinho.",
       "registry": [
@@ -84,7 +264,7 @@
       ]
     },
     {
-      "id": "bing-iniciar", "category": "Anúncios e sugestões", "risk": "baixo", "scripts": ["debloat"], "restart": true,
+      "id": "bing-iniciar", "category": "Anúncios", "risk": "baixo", "scripts": ["debloat"], "restart": true,
       "title": "Sem Bing na busca do Iniciar",
       "description": "A busca mostra só o que está no PC.",
       "registry": [
@@ -92,7 +272,7 @@
       ]
     },
     {
-      "id": "recomendados-iniciar", "category": "Anúncios e sugestões", "risk": "baixo", "scripts": ["debloat", "windows"],
+      "id": "recomendados-iniciar", "category": "Anúncios", "risk": "baixo", "scripts": ["debloat", "windows"],
       "title": "Sem dicas e propagandas no Iniciar",
       "description": "Desliga as recomendações promocionais do menu Iniciar.",
       "registry": [
@@ -100,11 +280,188 @@
       ]
     },
     {
-      "id": "widgets", "category": "Anúncios e sugestões", "risk": "baixo", "scripts": ["debloat"], "restart": true,
+      "id": "widgets", "category": "Anúncios", "risk": "baixo", "scripts": ["debloat"], "restart": true,
       "title": "Desligar widgets",
       "description": "Política que tira o painel de notícias e interesses.",
       "registry": [
         { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "value": 0 }
+      ]
+    },
+    {
+      "id": "dicas-tela-bloqueio", "category": "Anúncios", "risk": "baixo", "scripts": [],
+      "title": "Sem propaganda na tela de bloqueio",
+      "description": "Tira dicas e curiosidades sobre a imagem.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "value": 0 }
+      ]
+    },
+    {
+      "id": "anuncios-configuracoes", "category": "Anúncios", "risk": "baixo", "scripts": [],
+      "title": "Sem anúncios nas Configurações",
+      "description": "Tira ofertas do Microsoft 365 e sugestões de conteúdo.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338393Enabled", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353698Enabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableConsumerAccountStateContent", "value": 1 }
+      ]
+    },
+    {
+      "id": "anuncios-explorer", "category": "Anúncios", "risk": "baixo", "scripts": [],
+      "title": "Sem anúncios no Explorer",
+      "description": "Tira os avisos de OneDrive e de outros provedores.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowSyncProviderNotifications", "value": 0 }
+      ]
+    },
+    {
+      "id": "aviso-conta", "category": "Anúncios", "risk": "baixo", "scripts": [],
+      "title": "Sem avisos sobre a conta Microsoft",
+      "description": "No Iniciar e nas Configurações.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_AccountNotifications", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications", "name": "EnableAccountNotifications", "value": 0 }
+      ]
+    },
+    {
+      "id": "tela-boas-vindas", "category": "Anúncios", "risk": "baixo", "scripts": [],
+      "title": "Sem telas de boas-vindas após atualizações",
+      "description": "Nem o convite para \"terminar de configurar o PC\".",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-310093Enabled", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement", "name": "ScoobeSystemSettingEnabled", "value": 0 }
+      ]
+    },
+    {
+      "id": "notificacoes", "category": "Anúncios", "risk": "medio", "scripts": [], "restart": true,
+      "title": "Desligar todas as notificações",
+      "description": "Nenhum app avisa nada: mensagem, e-mail ou lembrete.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications", "name": "ToastEnabled", "value": 0 }
+      ]
+    },
+    {
+      "id": "anim-efeitos", "category": "Animações", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar os efeitos de animação",
+      "description": "Menus, janelas e apps (inclusive este) deixam de animar.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\Desktop", "name": "UserPreferencesMask", "value": [144, 18, 7, 128, 16, 0, 0, 0], "type": "Binary" }
+      ]
+    },
+    {
+      "id": "anim-janelas", "category": "Animações", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem animação ao minimizar e maximizar",
+      "description": "A janela some ou aparece na hora.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\Desktop\\WindowMetrics", "name": "MinAnimate", "value": "0", "type": "String" }
+      ]
+    },
+    {
+      "id": "anim-barra", "category": "Animações", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem animações na barra de tarefas",
+      "description": "Ícones não deslizam nem piscam ao abrir.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAnimations", "value": 0 }
+      ]
+    },
+    {
+      "id": "menu-rapido", "category": "Animações", "risk": "baixo", "scripts": ["debloat"], "restart": true,
+      "title": "Menus sem atraso",
+      "description": "Submenus abrem na hora.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\Desktop", "name": "MenuShowDelay", "value": "0", "type": "String" }
+      ]
+    },
+    {
+      "id": "transparencia", "category": "Animações", "risk": "baixo", "scripts": [],
+      "title": "Desligar a transparência",
+      "description": "Barra, Iniciar e janelas com cor sólida.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "EnableTransparency", "value": 0 }
+      ]
+    },
+    {
+      "id": "espiar-area", "category": "Animações", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem espiar a área de trabalho",
+      "description": "Parar o mouse no canto da barra não esconde as janelas.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\DWM", "name": "EnableAeroPeek", "value": 0 }
+      ]
+    },
+    {
+      "id": "sombra-icones", "category": "Animações", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem sombra e seleção translúcida nos ícones",
+      "description": "Visual mais simples no Explorer e na área de trabalho.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ListviewShadow", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ListviewAlphaSelect", "value": 0 }
+      ]
+    },
+    {
+      "id": "modo-escuro", "category": "Animações", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Modo escuro",
+      "description": "Apps e sistema no tema escuro.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "value": 0 }
+      ]
+    },
+    {
+      "id": "barra-centralizada", "category": "Barra e Iniciar", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Ícones da barra centralizados",
+      "description": "Alinhamento padrão do Windows 11.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "value": 1 }
+      ]
+    },
+    {
+      "id": "barra-sem-busca", "category": "Barra e Iniciar", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Barra sem caixa de busca",
+      "description": "A busca continua no menu Iniciar.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "value": 0 }
+      ]
+    },
+    {
+      "id": "barra-sem-visao-tarefas", "category": "Barra e Iniciar", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Barra sem botão Visão de Tarefas",
+      "description": "Win+Tab continua funcionando.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "value": 0 }
+      ]
+    },
+    {
+      "id": "iniciar-sem-historico", "category": "Barra e Iniciar", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Iniciar sem arquivos e apps recentes",
+      "description": "Não rastreia o que foi aberto.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackDocs", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "value": 0 }
+      ]
+    },
+    {
+      "id": "iniciar-sem-recomendados", "category": "Barra e Iniciar", "risk": "baixo", "scripts": ["windows"], "restart": true,
+      "title": "Ocultar a seção Recomendados",
+      "description": "Só tem efeito nas edições Education e Enterprise.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer", "name": "HideRecommendedSection", "value": 1 }
+      ]
+    },
+    {
+      "id": "fim-tarefa", "category": "Barra e Iniciar", "risk": "baixo", "scripts": [],
+      "title": "\"Finalizar tarefa\" no botão direito da barra",
+      "description": "Fecha um programa travado sem abrir o Gerenciador de Tarefas.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "value": 1 }
+      ]
+    },
+    {
+      "id": "sem-encaixe-sugerido", "category": "Barra e Iniciar", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem sugestões de encaixe de janelas",
+      "description": "Tira o quadro que aparece no topo e no botão maximizar.",
+      "registry": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "EnableSnapBar", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "EnableSnapAssistFlyout", "value": 0 }
       ]
     },
     {
@@ -136,51 +493,23 @@
       "title": "Menu de contexto clássico",
       "description": "Menu do botão direito completo, como no Windows 10.",
       "registry": [
-        {
-          "path": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
-          "name": "(default)", "value": "", "type": "String",
-          "removeKey": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"
-        }
+        { "path": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32", "name": "(default)", "value": "", "type": "String", "removeKey": "HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}" }
       ]
     },
     {
-      "id": "plano-energia", "category": "Energia", "risk": "medio", "scripts": ["debloat"],
-      "title": "Plano de alto desempenho",
-      "description": "Desempenho Máximo, ou Alto Desempenho se não existir. Gasta mais bateria.",
-      "plan": "high-performance"
-    },
-    {
-      "id": "sem-suspender-tomada", "category": "Energia", "risk": "baixo", "scripts": ["windows"],
-      "title": "Não suspender nem hibernar na tomada",
-      "description": "Só na tomada; na bateria nada muda.",
-      "power": [
-        { "subgroup": "SUB_SLEEP", "setting": "STANDBYIDLE", "value": 0, "default": 1800 },
-        { "subgroup": "SUB_SLEEP", "setting": "HIBERNATEIDLE", "value": 0, "default": 10800 }
-      ]
-    },
-    {
-      "id": "monitor-15min", "category": "Energia", "risk": "baixo", "scripts": ["windows"],
-      "title": "Apagar o monitor após 15 minutos",
-      "description": "Na tomada.",
-      "power": [
-        { "subgroup": "SUB_VIDEO", "setting": "VIDEOIDLE", "value": 900, "default": 600 }
-      ]
-    },
-    {
-      "id": "game-dvr", "category": "Desempenho", "risk": "baixo", "scripts": ["debloat"],
-      "title": "Desligar gravação em jogo (Game DVR)",
-      "description": "Sem captura em segundo plano da Xbox Game Bar.",
+      "id": "explorer-sem-inicio", "category": "Explorer", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Tirar \"Início\" do painel do Explorer",
+      "description": "O item some da lateral.",
       "registry": [
-        { "path": "HKCU:\\System\\GameConfigStore", "name": "GameDVR_Enabled", "value": 0 },
-        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "value": 0 }
+        { "path": "HKCU:\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}", "name": "System.IsPinnedToNameSpaceTree", "value": 0, "removeKey": "HKCU:\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}" }
       ]
     },
     {
-      "id": "menu-rapido", "category": "Desempenho", "risk": "baixo", "scripts": ["debloat"], "restart": true,
-      "title": "Menus sem atraso",
-      "description": "Submenus abrem na hora.",
+      "id": "explorer-sem-galeria", "category": "Explorer", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Tirar \"Galeria\" do painel do Explorer",
+      "description": "O item some da lateral.",
       "registry": [
-        { "path": "HKCU:\\Control Panel\\Desktop", "name": "MenuShowDelay", "value": "0", "type": "String" }
+        { "path": "HKCU:\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "name": "System.IsPinnedToNameSpaceTree", "value": 0, "removeKey": "HKCU:\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}" }
       ]
     },
     {
@@ -208,53 +537,172 @@
       ]
     },
     {
-      "id": "modo-escuro", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Modo escuro",
-      "description": "Apps e sistema no tema escuro.",
+      "id": "atraso-inicializacao", "category": "Desempenho", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem espera para abrir os apps de inicialização",
+      "description": "Eles abrem logo que você entra no Windows.",
       "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "AppsUseLightTheme", "value": 0 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "name": "SystemUsesLightTheme", "value": 0 }
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize", "name": "Startupdelayinmsec", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize", "name": "WaitForIdleState", "value": 0 }
       ]
     },
     {
-      "id": "barra-centralizada", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Ícones da barra centralizados",
-      "description": "Alinhamento padrão do Windows 11.",
+      "id": "edge-segundo-plano", "category": "Desempenho", "risk": "baixo", "scripts": [],
+      "title": "Edge não roda escondido",
+      "description": "Sem inicialização antecipada nem processos depois de fechar. O Edge passa a dizer que é gerenciado pela organização.",
       "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "value": 1 }
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "StartupBoostEnabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge", "name": "BackgroundModeEnabled", "value": 0 }
       ]
     },
     {
-      "id": "barra-sem-busca", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Barra sem caixa de busca",
-      "description": "A busca continua no menu Iniciar.",
+      "id": "storage-sense", "category": "Desempenho", "risk": "medio", "scripts": ["windows"],
+      "title": "Sensor de Armazenamento",
+      "description": "Com pouco espaço, apaga temporários e itens da lixeira com mais de 30 dias.",
       "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "value": 0 }
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "01", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "04", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "08", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "256", "value": 30 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "2048", "value": 0 }
       ]
     },
     {
-      "id": "barra-sem-visao-tarefas", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Barra sem botão Visão de Tarefas",
-      "description": "Win+Tab continua funcionando.",
-      "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "value": 0 }
+      "id": "sysmain", "category": "Desempenho", "risk": "medio", "scripts": [],
+      "title": "Desativar o SysMain (Superfetch)",
+      "description": "Menos disco em segundo plano; em HD, programas podem abrir mais devagar.",
+      "services": [
+        { "name": "SysMain", "default": "Automatic" }
       ]
     },
     {
-      "id": "iniciar-sem-historico", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Iniciar sem arquivos e apps recentes",
-      "description": "Não rastreia o que foi aberto.",
-      "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackDocs", "value": 0 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackProgs", "value": 0 }
+      "id": "indexacao", "category": "Desempenho", "risk": "alto", "scripts": [],
+      "title": "Desativar a indexação de busca",
+      "description": "A busca do Iniciar, do Explorer e do Outlook fica lenta e incompleta.",
+      "services": [
+        { "name": "WSearch", "default": "Automatic" }
       ]
     },
     {
-      "id": "iniciar-sem-recomendados", "category": "Aparência e barra", "risk": "baixo", "scripts": ["windows"], "restart": true,
-      "title": "Ocultar a seção Recomendados",
-      "description": "Só tem efeito nas edições Education e Enterprise.",
+      "id": "plano-energia", "category": "Energia", "risk": "medio", "scripts": ["debloat"],
+      "title": "Plano de alto desempenho",
+      "description": "Desempenho Máximo, ou Alto Desempenho se não existir. Gasta mais bateria.",
+      "plan": "high-performance"
+    },
+    {
+      "id": "sem-suspender-tomada", "category": "Energia", "risk": "baixo", "scripts": ["windows"],
+      "title": "Não suspender nem hibernar na tomada",
+      "description": "Só na tomada; na bateria nada muda.",
+      "power": [
+        { "subgroup": "SUB_SLEEP", "setting": "STANDBYIDLE", "value": 0, "default": 1800 },
+        { "subgroup": "SUB_SLEEP", "setting": "HIBERNATEIDLE", "value": 0, "default": 10800 }
+      ]
+    },
+    {
+      "id": "monitor-15min", "category": "Energia", "risk": "baixo", "scripts": ["windows"],
+      "title": "Apagar o monitor após 15 minutos",
+      "description": "Na tomada.",
+      "power": [
+        { "subgroup": "SUB_VIDEO", "setting": "VIDEOIDLE", "value": 900, "default": 600 }
+      ]
+    },
+    {
+      "id": "inicializacao-rapida", "category": "Energia", "risk": "baixo", "scripts": [],
+      "title": "Desligar a inicialização rápida",
+      "description": "Desligar passa a desligar de fato; ligar demora um pouco mais. Ajuda em dual boot.",
       "registry": [
-        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer", "name": "HideRecommendedSection", "value": 1 }
+        { "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power", "name": "HiberbootEnabled", "value": 0 }
+      ]
+    },
+    {
+      "id": "game-dvr", "category": "Jogos", "risk": "baixo", "scripts": ["debloat"],
+      "title": "Desligar gravação em jogo (Game DVR)",
+      "description": "Sem captura em segundo plano da Xbox Game Bar.",
+      "registry": [
+        { "path": "HKCU:\\System\\GameConfigStore", "name": "GameDVR_Enabled", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "name": "AllowGameDVR", "value": 0 }
+      ]
+    },
+    {
+      "id": "game-bar", "category": "Jogos", "risk": "baixo", "scripts": [],
+      "title": "Botão do controle não abre a Game Bar",
+      "description": "A Game Bar continua em Win+G.",
+      "registry": [
+        { "path": "HKCU:\\SOFTWARE\\Microsoft\\GameBar", "name": "UseNexusForGameBarEnabled", "value": 0 }
+      ]
+    },
+    {
+      "id": "aceleracao-mouse", "category": "Jogos", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Desligar a aceleração do mouse",
+      "description": "O ponteiro anda o mesmo tanto que o mouse, rápido ou devagar.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\Mouse", "name": "MouseSpeed", "value": "0", "type": "String" },
+        { "path": "HKCU:\\Control Panel\\Mouse", "name": "MouseThreshold1", "value": "0", "type": "String" },
+        { "path": "HKCU:\\Control Panel\\Mouse", "name": "MouseThreshold2", "value": "0", "type": "String" }
+      ]
+    },
+    {
+      "id": "teclas-aderencia", "category": "Jogos", "risk": "baixo", "scripts": [], "restart": true,
+      "title": "Sem atalho das Teclas de Aderência",
+      "description": "Apertar Shift cinco vezes não abre a janela de acessibilidade.",
+      "registry": [
+        { "path": "HKCU:\\Control Panel\\Accessibility\\StickyKeys", "name": "Flags", "value": "506", "type": "String" }
+      ]
+    },
+    {
+      "id": "sem-reinicio-automatico", "category": "Atualizações", "risk": "baixo", "scripts": [],
+      "title": "Não reiniciar sozinho com você conectado",
+      "description": "A atualização espera você reiniciar.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU", "name": "NoAutoRebootWithLoggedOnUsers", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU", "name": "AUOptions", "value": 4 }
+      ]
+    },
+    {
+      "id": "sem-previas", "category": "Atualizações", "risk": "baixo", "scripts": [],
+      "title": "Não receber novidades antes da hora",
+      "description": "Desliga \"receber as atualizações mais recentes assim que disponíveis\".",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings", "name": "IsContinuousInnovationOptedIn", "value": 0 }
+      ]
+    },
+    {
+      "id": "entrega-otimizada", "category": "Atualizações", "risk": "baixo", "scripts": [],
+      "title": "Não enviar atualizações a outros PCs",
+      "description": "O PC baixa só da Microsoft e não usa sua rede para distribuir.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", "name": "DODownloadMode", "value": 0 }
+      ]
+    },
+    {
+      "id": "sem-drivers-update", "category": "Atualizações", "risk": "alto", "scripts": [],
+      "title": "Windows Update não instala drivers",
+      "description": "Você passa a cuidar dos drivers; falhas e brechas podem ficar sem correção.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate", "name": "ExcludeWUDriversInQualityUpdate", "value": 1 }
+      ]
+    },
+    {
+      "id": "sem-criptografia-automatica", "category": "Sistema", "risk": "alto", "scripts": [],
+      "title": "Não criptografar o disco sozinho",
+      "description": "Num PC novo, o disco fica sem proteção se for roubado. Não mexe no que já está criptografado.",
+      "registry": [
+        { "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\BitLocker", "name": "PreventDeviceEncryption", "value": 1 }
+      ]
+    },
+    {
+      "id": "sem-impressao", "category": "Sistema", "risk": "alto", "scripts": [],
+      "title": "Desativar o serviço de impressão",
+      "description": "Nenhuma impressora funciona, nem \"Salvar como PDF\" do Windows.",
+      "services": [
+        { "name": "Spooler", "default": "Automatic" }
+      ]
+    },
+    {
+      "id": "sem-onedrive", "category": "Sistema", "risk": "alto", "scripts": [], "restart": true,
+      "title": "Bloquear o OneDrive",
+      "description": "Para a sincronização: arquivos que só estão na nuvem ficam inacessíveis no PC.",
+      "registry": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive", "name": "DisableFileSyncNGSC", "value": 1 }
       ]
     },
     {
@@ -282,38 +730,35 @@
         { "name": "UV_PYTHON_PREFERENCE", "value": "only-managed" }
       ]
     },
-    {
-      "id": "storage-sense", "category": "Desenvolvimento", "risk": "medio", "scripts": ["windows"],
-      "title": "Sensor de Armazenamento",
-      "description": "Com pouco espaço, apaga temporários e itens da lixeira com mais de 30 dias.",
-      "registry": [
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "01", "value": 1 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "04", "value": 1 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "08", "value": 1 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "256", "value": 30 },
-        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy", "name": "2048", "value": 0 }
-      ]
-    },
-    { "id": "app-clipchamp", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Clipchamp", "description": "Editor de vídeo.", "appx": "Clipchamp.Clipchamp" },
-    { "id": "app-noticias", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Notícias", "description": "Microsoft Bing News.", "appx": "Microsoft.BingNews" },
-    { "id": "app-clima", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Clima", "description": "Microsoft Bing Weather.", "appx": "Microsoft.BingWeather" },
-    { "id": "app-bing", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Bing Search", "description": "Componente de busca do Bing.", "appx": "Microsoft.BingSearch" },
-    { "id": "app-ajuda", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Obter Ajuda", "description": "App de suporte.", "appx": "Microsoft.GetHelp" },
-    { "id": "app-dicas", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Dicas", "description": "Introdução ao Windows.", "appx": "Microsoft.Getstarted" },
-    { "id": "app-office-hub", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover hub do Office", "description": "Atalho e propaganda do Microsoft 365.", "appx": "Microsoft.MicrosoftOfficeHub" },
-    { "id": "app-solitaire", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Solitaire", "description": "Coleção de jogos de cartas.", "appx": "Microsoft.MicrosoftSolitaireCollection" },
-    { "id": "app-notas", "category": "Apps pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Notas Autoadesivas", "description": "Confira se suas notas estão sincronizadas antes.", "appx": "Microsoft.MicrosoftStickyNotes" },
-    { "id": "app-pessoas", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Pessoas", "description": "App de contatos antigo.", "appx": "Microsoft.People" },
-    { "id": "app-power-automate", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Power Automate", "description": "Automação de tarefas.", "appx": "Microsoft.PowerAutomateDesktop" },
-    { "id": "app-todo", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Microsoft To Do", "description": "Lista de tarefas.", "appx": "Microsoft.Todos" },
-    { "id": "app-feedback", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Hub de Comentários", "description": "Envio de feedback à Microsoft.", "appx": "Microsoft.WindowsFeedbackHub" },
-    { "id": "app-mapas", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Mapas", "description": "Mapas do Windows.", "appx": "Microsoft.WindowsMaps" },
-    { "id": "app-media-player", "category": "Apps pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Media Player", "description": "Tocador padrão de música e vídeo.", "appx": "Microsoft.ZuneMusic" },
-    { "id": "app-vincular-celular", "category": "Apps pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Vincular ao Celular", "description": "Integração com o telefone.", "appx": "Microsoft.YourPhone" },
-    { "id": "app-assistencia-rapida", "category": "Apps pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Assistência Rápida", "description": "Acesso remoto para suporte.", "appx": "MicrosoftCorporationII.QuickAssist" },
-    { "id": "app-teams-antigo", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Teams (pessoal antigo)", "description": "Versão antiga do chat.", "appx": "MicrosoftTeams" },
-    { "id": "app-teams", "category": "Apps pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Microsoft Teams", "description": "Se usa Teams no trabalho, não remova.", "appx": "MSTeams" },
-    { "id": "app-cortana", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Cortana", "description": "Assistente descontinuada.", "appx": "Microsoft.549981C3F5F10" },
-    { "id": "app-widgets", "category": "Apps pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover pacote de widgets", "description": "Web Experience Pack. O botão dos widgets some.", "appx": "MicrosoftWindows.Client.WebExperience" }
+    { "id": "app-clipchamp", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Clipchamp", "description": "Editor de vídeo.", "appx": "Clipchamp.Clipchamp" },
+    { "id": "app-noticias", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Notícias", "description": "Microsoft Bing News.", "appx": "Microsoft.BingNews" },
+    { "id": "app-clima", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Clima", "description": "Microsoft Bing Weather.", "appx": "Microsoft.BingWeather" },
+    { "id": "app-bing", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Bing Search", "description": "Componente de busca do Bing.", "appx": "Microsoft.BingSearch" },
+    { "id": "app-ajuda", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Obter Ajuda", "description": "App de suporte.", "appx": "Microsoft.GetHelp" },
+    { "id": "app-dicas", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Dicas", "description": "Introdução ao Windows.", "appx": "Microsoft.Getstarted" },
+    { "id": "app-office-hub", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover hub do Office", "description": "Atalho e propaganda do Microsoft 365.", "appx": "Microsoft.MicrosoftOfficeHub" },
+    { "id": "app-solitaire", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Solitaire", "description": "Coleção de jogos de cartas.", "appx": "Microsoft.MicrosoftSolitaireCollection" },
+    { "id": "app-notas", "category": "Pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Notas Autoadesivas", "description": "Confira se suas notas estão sincronizadas antes.", "appx": "Microsoft.MicrosoftStickyNotes" },
+    { "id": "app-pessoas", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Pessoas", "description": "App de contatos antigo.", "appx": "Microsoft.People" },
+    { "id": "app-power-automate", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Power Automate", "description": "Automação de tarefas.", "appx": "Microsoft.PowerAutomateDesktop" },
+    { "id": "app-todo", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Microsoft To Do", "description": "Lista de tarefas.", "appx": "Microsoft.Todos" },
+    { "id": "app-feedback", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Hub de Comentários", "description": "Envio de feedback à Microsoft.", "appx": "Microsoft.WindowsFeedbackHub" },
+    { "id": "app-mapas", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Mapas", "description": "Mapas do Windows.", "appx": "Microsoft.WindowsMaps" },
+    { "id": "app-media-player", "category": "Pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Media Player", "description": "Tocador padrão de música e vídeo.", "appx": "Microsoft.ZuneMusic" },
+    { "id": "app-vincular-celular", "category": "Pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Vincular ao Celular", "description": "Integração com o telefone.", "appx": "Microsoft.YourPhone" },
+    { "id": "app-assistencia-rapida", "category": "Pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Assistência Rápida", "description": "Acesso remoto para suporte.", "appx": "MicrosoftCorporationII.QuickAssist" },
+    { "id": "app-teams-antigo", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Teams (pessoal antigo)", "description": "Versão antiga do chat.", "appx": "MicrosoftTeams" },
+    { "id": "app-teams", "category": "Pré-instalados", "risk": "medio", "scripts": ["debloat"], "title": "Remover Microsoft Teams", "description": "Se usa Teams no trabalho, não remova.", "appx": "MSTeams" },
+    { "id": "app-cortana", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover Cortana", "description": "Assistente descontinuada.", "appx": "Microsoft.549981C3F5F10" },
+    { "id": "app-widgets", "category": "Pré-instalados", "risk": "baixo", "scripts": ["debloat"], "title": "Remover pacote de widgets", "description": "Web Experience Pack. O botão dos widgets some.", "appx": "MicrosoftWindows.Client.WebExperience" },
+    { "id": "app-devhome", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Dev Home", "description": "Painel para desenvolvedores, descontinuado.", "appx": "Microsoft.Windows.DevHome" },
+    { "id": "app-familia", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Microsoft Family", "description": "Controle dos pais.", "appx": "MicrosoftCorporationII.MicrosoftFamily" },
+    { "id": "app-linkedin", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover LinkedIn", "description": "Atalho pré-instalado.", "appx": "7EE7776C.LinkedInforWindows" },
+    { "id": "app-skype", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Skype", "description": "Descontinuado.", "appx": "Microsoft.SkypeApp" },
+    { "id": "app-realidade-mista", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Portal de Realidade Mista", "description": "Para óculos de realidade virtual antigos.", "appx": "Microsoft.MixedReality.Portal" },
+    { "id": "app-visualizador-3d", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Visualizador 3D", "description": "Abre modelos 3D.", "appx": "Microsoft.Microsoft3DViewer" },
+    { "id": "app-paint-3d", "category": "Pré-instalados", "risk": "baixo", "scripts": [], "title": "Remover Paint 3D", "description": "Não é o Paint comum.", "appx": "Microsoft.MSPaint" },
+    { "id": "app-alarmes", "category": "Pré-instalados", "risk": "medio", "scripts": [], "title": "Remover Relógio", "description": "Alarmes, cronômetro e foco.", "appx": "Microsoft.WindowsAlarms" },
+    { "id": "app-gravador", "category": "Pré-instalados", "risk": "medio", "scripts": [], "title": "Remover Gravador de Som", "description": "Gravação de áudio.", "appx": "Microsoft.WindowsSoundRecorder" }
   ]
 }
