@@ -19,7 +19,7 @@
     height: 32px;
     border-radius: 8px;
     background: var(--surface-2);
-    color: var(--text);
+    color: var(--accent);
     font-weight: 600;
   }
 </style>

@@ -22,5 +22,5 @@
       {#each textSizes as [size, name]}<option value={size}>{name}</option>{/each}
     </select>
   </label>
-  <label class="check"><input type="checkbox" bind:checked={settings.monoIcons} /> Ícones dos aplicativos sem cor</label>
+  <label class="check"><input type="checkbox" bind:checked={settings.grayLogos} /> Logos dos aplicativos em cinza</label>
 </section>

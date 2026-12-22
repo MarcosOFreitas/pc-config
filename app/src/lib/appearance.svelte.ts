@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 export type Settings = {
   theme: 'system' | 'light' | 'dark'
   textSize: number
-  monoIcons: boolean
+  grayLogos: boolean
 }
 
 export const textSizes = [
@@ -13,7 +13,7 @@ export const textSizes = [
   [18, 'Muito grande'],
 ] as const
 
-const defaults: Settings = { theme: 'system', textSize: 14, monoIcons: true }
+const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false }
 
 function load(): Settings {
   try {
@@ -32,7 +32,7 @@ export function applySettings() {
   const root = document.documentElement
   root.dataset.theme = settings.theme === 'system' ? (dark.matches ? 'dark' : 'light') : settings.theme
   root.style.setProperty('--font-size', `${settings.textSize}px`)
-  root.toggleAttribute('data-mono', settings.monoIcons)
+  root.toggleAttribute('data-mono', settings.grayLogos)
   localStorage.setItem('settings', JSON.stringify(settings))
   // The title bar follows too; null is "what Windows uses".
   getCurrentWindow()

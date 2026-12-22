@@ -12,7 +12,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 ### Added
 - App desktop: categorias próprias (criar, mover, tirar, excluir) e ações em lote por categoria.
 - App desktop, aba Personalização: barra de tarefas, ícones do sistema e da bandeja, área de trabalho e tema.
-- App desktop, aba Ajustes: tema claro ou escuro, tamanho do texto e ícones sem cor.
+- App desktop, aba Ajustes: tema claro ou escuro, tamanho do texto e logos em cinza (opcional). Os ícones da interface não têm cor.
 - Presets de otimização e botão de ponto de restauração.
 - Prévia do terminal com esquema de cores, fonte, tamanho e prompt; lista das extensões mais baixadas do VS Code.
 - App desktop, aba Aplicativos: lista com ícones e atualizações, busca em várias origens, adicionar por comando, instalar e atualizar em fila (com ou sem admin) e menu na bandeja.
