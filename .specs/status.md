@@ -58,8 +58,15 @@ Cortados e por quê:
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
-- Fase 0 feita: `app/` lista o `apps.json` com estado real via `engine.ps1`. Próximo passo: fase 1 (busca em várias origens, ícones, instalar, atualizar, adicionar).
+- Fases 0 e 1 feitas: aba Aplicativos com busca, adicionar, instalar, atualizar, ícones e bandeja. Próximo passo: fase 2 (Otimização).
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
+
+Provado na fase 1 (2026-12-22, modo dev):
+- Busca em winget, Store, choco, npm e PyPI; 28 ícones de 42 instalados (CLIs não têm ícone).
+- Adicionar por comando grava uma linha no `apps.json` (testado e desfeito).
+- Fila com apps já instalados; segunda fila recusada; fila continua com a janela fechada; "atualizar como admin" passou pelo UAC e reportou falha (não havia atualização).
+- Não testado: instalação ou atualização que muda a máquina, instalar pelo resultado da busca, npm e uv na fila, botão que baixa o módulo WinGet, menu e tooltip da bandeja.
+- Armadilha: `npm search --json` corrompe o JSON em pacotes com escopo; o motor usa a API do registry.
 
 Provado em 2026-12-22 na máquina do dono, app em modo dev (`npm run tauri dev`):
 - `Microsoft.WinGet.Client` 1.30.320 no 5.1 (instalado com `-Scope CurrentUser`): 163 pacotes em ~1 s; lista completa na tela em ~3,7 s.

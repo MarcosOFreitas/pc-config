@@ -10,7 +10,7 @@ Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app
 
 ## Buscar
 1. Uma barra de busca: o usuário digita o nome e vê, por origem, nome, ID, versão e se já está instalado.
-2. Origens: winget e Microsoft Store (`Find-WinGetPackage`), Chocolatey (`choco search -r`), npm (`npm search --json`). PyPI (uv) só por nome exato: não há API de busca.
+2. Origens: winget e Microsoft Store (`Find-WinGetPackage`), Chocolatey (`choco search -r`), npm (API de busca do registry). PyPI (uv) só por nome exato: não há API de busca.
 3. As origens rodam em paralelo; a que falhar ou não existir na máquina não segura as outras.
 4. De um resultado dá para instalar direto ou adicionar à lista.
 5. Scoop, .NET tool e PowerShell Gallery ficam de fora até pedido.
@@ -23,8 +23,8 @@ Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app
 5. Entrada repetida não é gravada.
 
 ## Instalar e atualizar
-1. A instalação reusa a ordem e o fallback do `install.ps1` (uv > winget > choco). Entrada `{ "npm": "pacote" }` é nova: o `install.ps1` ganha suporte junto.
-2. Atualizar um, os selecionados ou todos.
+1. A instalação reusa a ordem e o fallback do `install.ps1` (uv > npm > winget > choco).
+2. Atualizar um, os selecionados ou todos os da lista. Apps fora do `apps.json` não entram.
 3. Lote é uma fila, um de cada vez (instaladores MSI não rodam em paralelo: erro 1618). Uma falha não para a fila; o resumo lista as falhas.
 4. Opção "como administrador" por execução. Um UAC por lote, não por app.
 5. Alguns instaladores por usuário recusam admin: mostrar o erro e sugerir repetir sem admin.

@@ -36,7 +36,7 @@ Num PC já configurado, rode `.\vscode.ps1 -Exportar` antes: o passo `vscode` so
 
 ## App desktop (em desenvolvimento)
 
-Os scripts estão ganhando um app com as abas Aplicativos, Otimização e Programação. Hoje ele só lista os apps do `apps.json` com o estado de cada um e fica na bandeja. Veja o [roadmap](docs/roadmap.md) e a [arquitetura](docs/architecture.md).
+Os scripts estão ganhando um app com as abas Aplicativos, Otimização e Programação. A aba Aplicativos já funciona: busca em winget, Microsoft Store, Chocolatey, npm e PyPI, adiciona ao `apps.json` (também colando o comando), instala e atualiza em lote, com ou sem administrador, e fica na bandeja. Veja o [roadmap](docs/roadmap.md) e a [arquitetura](docs/architecture.md).
 
 Para rodar em modo dev (Rust, Node.js e Build Tools do Visual Studio instalados):
 
@@ -86,6 +86,7 @@ Edite `apps.json`, na categoria certa:
 { "winget": "Publisher.App", "choco": "app" }   // winget com fallback choco
 { "winget": "9XXXXXXXXXXX", "nome": "App" }     // Microsoft Store
 { "uv": "ruff" }                                 // ferramenta Python (uv tool install)
+{ "npm": "prettier" }                            // pacote global do npm
 ```
 
 ## Estrutura do repo

@@ -5,10 +5,9 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 ## Feito
 **Fase 0, prova técnica** (2026-12-22). `app/` lista o `apps.json` com estado real; provados o `Microsoft.WinGet.Client`, a elevação com progresso e a bandeja com janela destruída.
 
-## Agora
-**Fase 1, aba Aplicativos.** Barra de busca em várias origens, ícones, instalar, atualizar (um, lote, com ou sem admin), adicionar app por comando ou pela busca, bandeja completa. Regras em `.specs/aplicativos.md`.
+**Fase 1, aba Aplicativos** (2026-12-22). Busca em várias origens, ícones, instalar, atualizar (um ou lote, com ou sem admin), adicionar por comando ou pela busca, menu da bandeja. Regras em `.specs/aplicativos.md`.
 
-## Depois
+## Agora
 **Fase 2, aba Otimização.** Extrair `tweaks.json` de `debloat.ps1` e `windows.ps1`, com detectar e desfazer. Regras em `.specs/otimizacao.md`.
 
 **Fase 3, aba Programação.** Terminal e VS Code. Regras em `.specs/programacao.md`.

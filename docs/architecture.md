@@ -2,7 +2,7 @@
 
 Gatilho: novo módulo, integração ou mudança no modo de chamar o motor.
 
-O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. Hoje ele lista os apps, testa a elevação e fica na bandeja; o resto está em `docs/roadmap.md`.
+O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. A aba Aplicativos funciona; Otimização e Programação estão em `docs/roadmap.md`. A fila de instalação vive no núcleo Rust, porque a janela pode ser fechada no meio.
 
 ## Componentes
 ```mermaid

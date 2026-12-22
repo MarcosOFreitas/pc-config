@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; only phase 0 exists (app list, elevation self-test, tray).
+Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; the Aplicativos tab works, Otimização and Programação are not written yet.
 
 Tamanho: médio
 
