@@ -17,7 +17,7 @@
   "Linguagens": [
     { "winget": "OpenJS.NodeJS.LTS", "choco": "nodejs-lts" },
     { "winget": "astral-sh.uv", "choco": "uv" },
-    { "uv": "python", "nome": "Python (uv python install)" },
+    { "uv": "python", "nome": "Python" },
     { "winget": "Rustlang.Rustup", "choco": "rustup.install" },
     { "winget": "StrawberryPerl.StrawberryPerl", "choco": "strawberryperl" },
     { "choco": "openjdk" },

@@ -272,7 +272,7 @@ function Get-AppList {
             $manager = if ($app.uv) { 'uv' } elseif ($app.npm) { 'npm' } elseif ($app.winget) { 'winget' } else { 'choco' }
             $id = $app.$manager
             $state = [ordered]@{
-                id = $id; name = $(if ($app.nome) { $app.nome } else { $id }); manager = $manager
+                id = $id; name = $(if ($app.nome) { $app.nome } else { Get-ShortName $manager $id }); manager = $manager
                 installed = $null; version = $null; latest = $null; update = $false; optional = [bool]$app.opcional
             }
             if ($app.uv) {

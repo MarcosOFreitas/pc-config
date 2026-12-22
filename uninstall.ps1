@@ -48,10 +48,8 @@ function Get-PlainName($name) { ("$name" -replace '\s*\((x64|x86|64-bit|32-bit|u
 # Taken before uninstalling: afterwards the uninstall entry is gone.
 function Get-Footprint($manager, $id) {
     $vendor = $null
-    $short = @($id -split '/')[-1]
-    # "Vendor.App" or "Vendor.App.Edition": the second part names the app, the edition never does.
-    if ($manager -eq 'winget' -and $id -match '^([^.]+)\.([^.]+)') { $vendor = $Matches[1]; $short = $Matches[2] }
-    [pscustomobject]@{ id = $id; vendor = $vendor; short = $short; before = @(Get-ArpEntry) }
+    if ($manager -eq 'winget' -and $id -match '^([^.]+)\.') { $vendor = $Matches[1] }
+    [pscustomobject]@{ id = $id; vendor = $vendor; short = (Get-ShortName $manager $id); before = @(Get-ArpEntry) }
 }
 
 # The entries that went away with the uninstall are the app's own: they carry the name Windows

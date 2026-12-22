@@ -131,6 +131,13 @@ foreach ($n in 'debloat', 'windows', 'windhawk') {
     Assert (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'lib\.ps1' -Quiet) "$n.ps1 uses the shared Set-Reg from lib.ps1"
 }
 . "$PSScriptRoot\lib.ps1"
+
+# An app that is not installed has no name from Windows: the id's app part stands in.
+$named = @(
+    Get-ShortName 'winget' 'JesseDuffield.lazygit'; Get-ShortName 'winget' 'DBeaver.DBeaver.Community'
+    Get-ShortName 'winget' '9NKSQGP7F2NH'; Get-ShortName 'npm' '@scope/tool'; Get-ShortName 'choco' 'maven'
+)
+Assert (($named -join ',') -eq 'lazygit,DBeaver,9NKSQGP7F2NH,tool,maven') "ids become short names ($($named -join ','))"
 $warn = Set-Reg 'HKLM:\NoSuchHive\PcConfigTest' X 1 3>&1 2>&1
 Assert ($warn -is [Management.Automation.WarningRecord]) 'Set-Reg turns a failed write into a warning'
 

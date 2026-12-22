@@ -9,6 +9,13 @@ function Get-RegValue($path, $name) {
     if ($key) { $key.GetValue($name) }
 }
 
+# The part of a package id that names the app: "Vendor.App.Edition" and "@scope/name" say more
+# than that, and the edition never names it.
+function Get-ShortName($manager, $id) {
+    if ($manager -eq 'winget' -and $id -match '^[^.]+\.([^.]+)') { return $Matches[1] }
+    @($id -split '/')[-1]
+}
+
 # Colors, cursor moves and window-title codes of native tools, which make no sense in a log.
 function Remove-Ansi($text) { "$text" -replace '\x1b\][^\x1b\x07]*(\x07|\x1b\\)|\x1b\[[0-9;?]*[ -/]*[@-~]', '' }
 
