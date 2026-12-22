@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { applySettings, settings, textSizes } from './appearance.svelte'
+  import { animate, applySettings, settings, textSizes } from './appearance.svelte'
+  import Segmented from './Segmented.svelte'
 </script>
 
 <header>
@@ -8,14 +9,24 @@
 
 <section class="card" onchange={applySettings}>
   <h3>Aparência</h3>
-  <label>
-    Tema
-    <select bind:value={settings.theme}>
-      <option value="system">O do Windows</option>
-      <option value="light">Claro</option>
-      <option value="dark">Escuro</option>
-    </select>
-  </label>
+  <div class="field">
+    <span>Tema</span>
+    <Segmented
+      name="theme"
+      label="Tema"
+      value={settings.theme}
+      options={[
+        { value: 'system', label: 'O do Windows' },
+        { value: 'light', label: 'Claro' },
+        { value: 'dark', label: 'Escuro' },
+      ]}
+      onchange={(theme) =>
+        animate(() => {
+          settings.theme = theme
+          applySettings()
+        })}
+    />
+  </div>
   <label>
     Tamanho do texto
     <select bind:value={settings.textSize}>

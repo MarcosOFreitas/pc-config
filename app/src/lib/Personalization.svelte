@@ -2,6 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
+  import TrayIcons from './TrayIcons.svelte'
   import type { PersonalizeState } from './types'
 
   let machine = $state<PersonalizeState | null>(null)
@@ -105,23 +106,13 @@
   {/each}
 
   {#if machine.tray.length}
-    <section class="card">
-      <h3>Apps ao lado do relógio</h3>
-      <p class="muted">Desmarcado, o ícone fica guardado na setinha da barra.</p>
-      {#each machine.tray as app (app.name)}
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={app.shown === 1}
-            disabled={saving}
-            onchange={(e) => {
-              app.shown = e.currentTarget.checked ? 1 : 0
-              save(`tray:${app.name}`, app.shown, app.name, true)
-            }}
-          />
-          {app.name}
-        </label>
-      {/each}
-    </section>
+    <TrayIcons
+      tray={machine.tray}
+      disabled={saving}
+      onchange={(app, shown) => {
+        app.shown = shown
+        save(`tray:${app.name}`, shown, app.name, true)
+      }}
+    />
   {/if}
 {/if}

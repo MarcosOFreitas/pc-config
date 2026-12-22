@@ -4,9 +4,13 @@
   import { onMount } from 'svelte'
   import AddDialog from './AddDialog.svelte'
   import AppIcon from './AppIcon.svelte'
+  import { animate, applySettings, settings } from './appearance.svelte'
+  import AppItem from './AppItem.svelte'
   import Icon from './Icon.svelte'
   import JobPanel from './JobPanel.svelte'
-  import { key, type AppList, type Found, type JobState, type ListedApp } from './types'
+  import Segmented from './Segmented.svelte'
+  import { key, type AppList, type Found, type JobLine, type JobState, type Leftover, type ListedApp } from './types'
+  import UninstallDialogs from './UninstallDialogs.svelte'
 
   const sources = [
     ['winget', 'winget'],
@@ -24,7 +28,11 @@
   let admin = $state(false)
 
   let job = $state<JobState>({ running: false, action: '', lines: [] })
-  const ours = (j: JobState) => j.action === 'install' || j.action === 'update'
+  const ours = (j: JobState) => ['install', 'update', 'uninstall', 'purge', 'clean'].includes(j.action)
+  let uninstaller: UninstallDialogs
+  // Paths of the leftovers being removed, to name them in the queue panel.
+  let leftoverPaths = $state<Record<string, string>>({})
+  let done = $state('')
 
   let query = $state('')
   let searched = $state('')
@@ -34,16 +42,46 @@
 
   // '' shows every category; bulk actions act on what is shown.
   let view = $state('')
+  type Filter = 'all' | 'installed' | 'updates' | 'missing'
+  let filter = $state<Filter>('all')
+  const matches: Record<Filter, (a: ListedApp) => boolean> = {
+    all: () => true,
+    installed: (a) => a.installed === true,
+    updates: (a) => a.update,
+    missing: (a) => a.installed !== true,
+  }
   const names = $derived(list?.categories.map((c) => c.name) ?? [])
-  const shown = $derived(list?.categories.filter((c) => (view ? c.name === view : c.apps.length)) ?? [])
+  const inCategory = $derived(list?.categories.filter((c) => !view || c.name === view) ?? [])
+  const shown = $derived(
+    inCategory
+      .map((c) => ({ name: c.name, apps: c.apps.filter(matches[filter]) }))
+      // A new, empty category still shows when it is the one open.
+      .filter((c) => c.apps.length || (view && filter === 'all')),
+  )
 
   const apps = $derived(list?.categories.flatMap((c) => c.apps) ?? [])
   const inView = $derived(shown.flatMap((c) => c.apps))
   const listed = $derived(new Set(apps.map(key)))
-  const updates = $derived(inView.filter((a) => a.update))
-  const missing = $derived(inView.filter((a) => a.installed === false))
-  const toUpdate = $derived(updates.filter((a) => selected.includes(key(a))))
-  const toInstall = $derived(inView.filter((a) => a.installed !== true && selected.includes(key(a))))
+  const updates = $derived(inCategory.flatMap((c) => c.apps).filter((a) => a.update))
+  const missing = $derived(inCategory.flatMap((c) => c.apps).filter((a) => a.installed === false))
+  // What is ticked and visible: nothing hidden by a filter is ever acted on.
+  const picked = $derived(inView.filter((a) => selected.includes(key(a))))
+  const toUpdate = $derived(picked.filter((a) => a.update))
+  const toInstall = $derived(picked.filter((a) => a.installed !== true))
+  const toRemove = $derived(picked.filter((a) => a.installed === true))
+
+  function toggle(item: string) {
+    selected = selected.includes(item) ? selected.filter((k) => k !== item) : [...selected, item]
+  }
+
+  const uninstall = (which: ListedApp[]) => uninstaller.ask(which.map((a) => ({ key: key(a), name: a.name })))
+
+  function setLayout(layout: 'list' | 'grid') {
+    animate(() => {
+      settings.layout = layout
+      applySettings()
+    })
+  }
 
   // One dialog for the three questions about categories and the list.
   type Question = { title: string; text?: string; label: string; input?: boolean; confirm: () => Promise<void> }
@@ -155,12 +193,25 @@
     job = await invoke<JobState>('job_state')
     if (wasRunning && !job.running && ours(job)) {
       selected = []
+      if (job.action === 'purge') reviewLeftovers(job.lines)
       load()
     }
   }
 
-  async function run(action: 'install' | 'update', items: string[]) {
+  function reviewLeftovers(lines: string[]) {
+    const events = lines.map((line) => JSON.parse(line) as JobLine)
+    const found = events.flatMap((e) =>
+      (e.leftovers ?? []).map((item) => ({ ...item, app: apps.find((a) => key(a) === e.item)?.name ?? e.item ?? '' })),
+    )
+    leftoverPaths = Object.fromEntries(found.map((item) => [item.id, item.path]))
+    if (found.length) uninstaller.review(found)
+    // Nothing to say when the uninstall itself failed: the panel already does.
+    else if (events.some((e) => e.leftovers)) done = 'Desinstalado. Não sobrou nada que o app reconheça.'
+  }
+
+  async function run(action: 'install' | 'update' | 'uninstall' | 'purge' | 'clean', items: string[]) {
     error = ''
+    done = ''
     try {
       await invoke('start_job', { action, items, admin })
     } catch (e) {
@@ -191,12 +242,6 @@
     searched = ''
   }
 
-  function status(app: ListedApp) {
-    if (app.installed === null) return 'Desconhecido'
-    if (app.update) return 'Atualização'
-    return app.installed ? 'Instalado' : 'Não instalado'
-  }
-
   onMount(() => {
     const listeners = [listen('job', readJob), listen('reload', load)]
     readJob()
@@ -208,7 +253,7 @@
 <header>
   <div class="row">
     <h2>Aplicativos</h2>
-    <p>{apps.filter((a) => a.installed).length} de {apps.length} instalados · {updates.length} com atualização</p>
+    <p>{apps.filter((a) => a.installed).length} de {apps.length} instalados · {apps.filter((a) => a.update).length} com atualização</p>
     <button onclick={() => dialog.open(undefined, view)} disabled={!list}><Icon name="plus" />Adicionar por comando</button>
     <button onclick={load} disabled={loading}><Icon name="refresh" />{loading ? 'Lendo…' : 'Recarregar'}</button>
   </div>
@@ -217,42 +262,60 @@
     <button class="primary"><Icon name="search" />Buscar</button>
     {#if searched}<button type="button" onclick={clearSearch}>Voltar à lista</button>{/if}
   </form>
-  {#if !searched && list}
-    <div class="row" role="group" aria-label="Categorias">
-      <button aria-pressed={view === ''} onclick={() => (view = '')}>Todas</button>
-      {#each list.categories as category (category.name)}
-        <button aria-pressed={view === category.name} onclick={() => (view = category.name)}>
-          {category.name} <span class="muted">{category.apps.length}</span>
-        </button>
-      {/each}
-      <button onclick={newCategory} disabled={loading}><Icon name="plus" />Nova categoria</button>
-    </div>
-  {/if}
+</header>
+
+{#if !searched && list}
+  <div class="row chips" role="group" aria-label="Categorias">
+    <button aria-pressed={view === ''} onclick={() => (view = '')}>Todas</button>
+    {#each list.categories as category (category.name)}
+      <button aria-pressed={view === category.name} onclick={() => (view = category.name)}>
+        {category.name} <span class="muted">{category.apps.length}</span>
+      </button>
+    {/each}
+    <button class="quiet" onclick={newCategory} disabled={loading}><Icon name="plus" />Nova categoria</button>
+  </div>
+  <div class="row toolbar">
+    <Segmented
+      name="filter"
+      label="Mostrar"
+      value={filter}
+      options={[
+        { value: 'all', label: 'Todos' },
+        { value: 'installed', label: 'Instalados' },
+        { value: 'updates', label: 'Atualizações' },
+        { value: 'missing', label: 'Faltando' },
+      ]}
+      onchange={(next) => (filter = next)}
+    />
+    <span class="spacer"></span>
+    <label class="check"><input type="checkbox" bind:checked={admin} /> Como administrador</label>
+    <Segmented
+      name="layout"
+      label="Visualização"
+      value={settings.layout}
+      options={[
+        { value: 'list', label: 'Lista', icon: 'list' },
+        { value: 'grid', label: 'Blocos', icon: 'grid' },
+      ]}
+      onchange={setLayout}
+    />
+  </div>
   <div class="row">
-    {#if !searched}
-      <button onclick={() => run('install', toInstall.map(key))} disabled={job.running || !toInstall.length}>
-        Instalar selecionados ({toInstall.length})
+    <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
+      <Icon name="update" />{view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
+    </button>
+    {#if view}
+      <button onclick={() => run('install', missing.map(key))} disabled={job.running || !missing.length}>
+        <Icon name="download" />Instalar os que faltam ({missing.length})
       </button>
-      <button onclick={() => run('update', toUpdate.map(key))} disabled={job.running || !toUpdate.length}>
-        Atualizar selecionados ({toUpdate.length})
-      </button>
-      <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
-        {view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
-      </button>
-      {#if view}
-        <button onclick={() => run('install', missing.map(key))} disabled={job.running || !missing.length}>
-          Instalar os que faltam ({missing.length})
+      {#if view !== 'Terminal'}
+        <button class="quiet" onclick={() => deleteCategory(view, inCategory[0]?.apps.length ?? 0)} disabled={loading}>
+          <Icon name="trash" />Excluir categoria
         </button>
-        {#if view !== 'Terminal'}
-          <button onclick={() => deleteCategory(view, inView.length)} disabled={loading}>
-            <Icon name="trash" />Excluir categoria
-          </button>
-        {/if}
       {/if}
     {/if}
-    <label class="check"><input type="checkbox" bind:checked={admin} /> Como administrador</label>
   </div>
-</header>
+{/if}
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 {#if list && !list.module}
@@ -264,7 +327,10 @@
   </p>
 {/if}
 
-{#if ours(job)}<JobPanel {job} />{/if}
+{#if done}<p role="status">{done}</p>{/if}
+{#if ours(job)}
+  <JobPanel {job} label={(item) => leftoverPaths[item] ?? apps.find((a) => key(a) === item)?.name ?? item} />
+{/if}
 
 {#if searched}
   {#each sources as [source, label]}
@@ -305,51 +371,61 @@
   {/each}
 {:else}
   {#each shown as category (category.name)}
-      <section>
-        <h3>{category.name}</h3>
-        <ul class="items">
-          {#each category.apps as app (key(app))}
-            {const actionable = $derived(app.installed !== true || app.update)}
-            <li>
-              <span>
-                {#if actionable}
-                  <input type="checkbox" bind:group={selected} value={key(app)} aria-label={`Selecionar ${app.name}`} />
-                {/if}
-              </span>
-              <AppIcon name={app.name} src={icons[key(app)]} />
-              <span class="name">{app.name}<small>{app.manager} · {app.id}{app.optional ? ' · opcional' : ''}</small></span>
-              <span class="muted">{app.version ?? ''}{app.latest ? ` → ${app.latest}` : ''}</span>
-              <span class="actions">
-                <span class={['badge', { ok: app.installed && !app.update, warn: app.update }]}>{status(app)}</span>
-                {#if actionable}
-                  <button onclick={() => run(app.update ? 'update' : 'install', [key(app)])} disabled={job.running}>
-                    {app.update ? 'Atualizar' : 'Instalar'}
-                  </button>
-                {/if}
-                {#if view}
-                  <select
-                    aria-label={`Mover ${app.name} para outra categoria`}
-                    value=""
-                    disabled={loading}
-                    onchange={(e) => moveApp(category.name, e.currentTarget.value, app)}
-                  >
-                    <option value="" disabled>Mover para…</option>
-                    {#each names.filter((n) => n !== category.name) as name}<option>{name}</option>{/each}
-                  </select>
-                  <button aria-label={`Tirar ${app.name} da lista`} title="Tirar da lista" disabled={loading} onclick={() => removeApp(category.name, app)}>
-                    <Icon name="trash" />
-                  </button>
-                {/if}
-              </span>
-            </li>
-          {/each}
-        </ul>
-        {#if !category.apps.length}
-          <p class="muted">Categoria vazia. Busque um app acima e use Adicionar, ou mova um de outra categoria.</p>
-        {/if}
-      </section>
+    <section>
+      <h3>{category.name}</h3>
+      <ul class={['items', 'apps', settings.layout]}>
+        {#each category.apps as app (key(app))}
+          <AppItem
+            {app}
+            icon={icons[key(app)]}
+            others={names.filter((n) => n !== category.name)}
+            picked={selected.includes(key(app))}
+            ontoggle={() => toggle(key(app))}
+            busy={job.running}
+            editing={loading}
+            onrun={(action) => run(action, [key(app)])}
+            onuninstall={() => uninstall([app])}
+            onmove={(to) => moveApp(category.name, to, app)}
+            onremove={() => removeApp(category.name, app)}
+          />
+        {/each}
+      </ul>
+      {#if !category.apps.length}
+        <p class="muted">Categoria vazia. Busque um app acima e use Adicionar, ou mova um de outra categoria.</p>
+      {/if}
+    </section>
+  {:else}
+    {#if list}
+      <p class="muted">Nada com esse filtro. <button onclick={() => (filter = 'all')}>Mostrar todos</button></p>
+    {/if}
   {/each}
+  {#if picked.length}
+    <div class="selection" role="region" aria-label="Ações nos selecionados">
+      <strong aria-live="polite">{picked.length} {picked.length === 1 ? 'selecionado' : 'selecionados'}</strong>
+      {#if toInstall.length}
+        <button class="primary" onclick={() => run('install', toInstall.map(key))} disabled={job.running}>
+          <Icon name="download" />Instalar ({toInstall.length})
+        </button>
+      {/if}
+      {#if toUpdate.length}
+        <button onclick={() => run('update', toUpdate.map(key))} disabled={job.running}>
+          <Icon name="update" />Atualizar ({toUpdate.length})
+        </button>
+      {/if}
+      {#if toRemove.length}
+        <button onclick={() => uninstall(toRemove)} disabled={job.running}><Icon name="trash" />Desinstalar ({toRemove.length})</button>
+      {/if}
+      <button class="quiet" onclick={() => (selected = inView.map(key))}>Selecionar todos</button>
+      <button class="quiet" onclick={() => (selected = [])}>Limpar</button>
+    </div>
+  {/if}
 {/if}
+
+<UninstallDialogs
+  bind:this={uninstaller}
+  onuninstall={(items, full) => run(full ? 'purge' : 'uninstall', items)}
+  onclean={(ids) => run('clean', ids)}
+/>
 
 <AddDialog bind:this={dialog} categories={names} onadded={load} />
 
@@ -372,13 +448,85 @@
   input[type='search'] {
     flex: 1;
   }
+  .chips,
+  .toolbar {
+    margin-bottom: 10px;
+  }
+  .spacer {
+    flex: 1;
+  }
   .check {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
   }
-  li {
+  /* Search results keep their own columns. */
+  ul.items:not(.apps) li {
     grid-template-columns: 16px 32px minmax(0, 1fr) auto minmax(200px, auto);
+  }
+  ul.apps.list :global(li) {
+    grid-template-areas: 'pick art name version actions';
+    grid-template-columns: 16px 32px minmax(0, 1fr) auto minmax(210px, auto);
+  }
+  ul.apps.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    background: none;
+    border: 0;
+  }
+  ul.apps.grid :global(li) {
+    grid-template-areas:
+      'art . pick'
+      'name name name'
+      'version version version'
+      'actions actions actions';
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto 1fr auto auto;
+    align-content: start;
+    gap: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  ul.apps.grid :global(li.picked) {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+  ul.apps.grid :global(.actions) {
+    justify-content: space-between;
+  }
+  ul.apps.grid :global(.badge) {
+    margin-right: auto;
+  }
+  .selection {
+    position: sticky;
+    bottom: 12px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  }
+  .selection strong {
+    margin-right: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .selection {
+      animation: rise 200ms ease-out;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
   }
 </style>

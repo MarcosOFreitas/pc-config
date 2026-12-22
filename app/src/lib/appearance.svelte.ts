@@ -1,9 +1,12 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { flushSync } from 'svelte'
 
 export type Settings = {
   theme: 'system' | 'light' | 'dark'
   textSize: number
   grayLogos: boolean
+  /** How the Aplicativos tab draws the apps. */
+  layout: 'list' | 'grid'
 }
 
 export const textSizes = [
@@ -13,7 +16,7 @@ export const textSizes = [
   [18, 'Muito grande'],
 ] as const
 
-const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false }
+const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false, layout: 'list' }
 
 function load(): Settings {
   try {
@@ -38,6 +41,12 @@ export function applySettings() {
   getCurrentWindow()
     .setTheme(settings.theme === 'system' ? null : settings.theme)
     .catch(() => {})
+}
+
+/** Runs a change of the screen as a short transition, unless Windows asks for less motion. */
+export function animate(change: () => void) {
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+  document.startViewTransition(() => flushSync(change))
 }
 
 dark.addEventListener('change', applySettings)

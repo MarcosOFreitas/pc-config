@@ -79,15 +79,23 @@
     working = false
   }
 
-  async function install(items: string[]) {
+  async function run(action: 'extensions' | 'extensions-remove', items: string[]) {
     error = ''
     try {
-      await invoke('start_job', { action: 'extensions', items, admin: false })
+      await invoke('start_job', { action, items, admin: false })
     } catch (e) {
       error = String(e)
     }
   }
+  const install = (items: string[]) => run('extensions', items)
 </script>
+
+<!-- No confirmation: installing again brings it back. -->
+{#snippet remove(id: string)}
+  <button onclick={() => run('extensions-remove', [id])} disabled={busy} aria-label={`Desinstalar ${id}`}>
+    <Icon name="trash" />Desinstalar
+  </button>
+{/snippet}
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -108,6 +116,7 @@
           <span class="actions">
             {#if extension.installed}
               <span class="badge ok">Instalada</span>
+              {@render remove(extension.id)}
             {:else}
               <button onclick={() => install([extension.id])} disabled={busy}>Instalar</button>
             {/if}
@@ -118,7 +127,14 @@
     {#if info.extra.length}
       <details>
         <summary>Instaladas fora da lista ({info.extra.length})</summary>
-        <p class="muted">{info.extra.join(', ')}</p>
+        <ul class="items">
+          {#each info.extra as id (id)}
+            <li>
+              <span class="name">{id}</span>
+              <span class="actions">{@render remove(id)}</span>
+            </li>
+          {/each}
+        </ul>
       </details>
     {/if}
   </section>
@@ -186,6 +202,7 @@
           <span class="actions">
             {#if installed.has(extension.id.toLowerCase())}
               <span class="badge ok">Instalada</span>
+              {@render remove(extension.id)}
             {:else}
               <button onclick={() => install([extension.id])} disabled={busy || !info?.code}><Icon name="download" />Instalar</button>
             {/if}

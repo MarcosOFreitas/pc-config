@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
+  import FontInstaller from './FontInstaller.svelte'
   import TerminalPreview from './TerminalPreview.svelte'
   import { key, type AppList, type ListedApp, type TerminalState } from './types'
 
@@ -55,8 +56,6 @@
     otherTheme = ''
     loadPrompt()
   }
-  let newFont = $state('CascadiaCode')
-
   async function load() {
     error = ''
     try {
@@ -269,15 +268,7 @@
     </div>
   </form>
 
-  <section class="card">
-    <h3>Instalar Nerd Font</h3>
-    <div class="row">
-      <select bind:value={newFont} aria-label="Fonte a instalar">
-        {#each info.fonts as name}<option value={name}>{name}</option>{/each}
-      </select>
-      <button onclick={() => run('font', [newFont])} disabled={busy}>Instalar fonte</button>
-    </div>
-  </section>
+  <FontInstaller fonts={info.fonts} scheme={shownScheme} {busy} oninstall={(name) => run('font', [name])} />
 
   <section>
     <h3>Outros terminais</h3>

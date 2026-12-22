@@ -7,16 +7,15 @@
   import VsCode from './VsCode.svelte'
   import type { JobState } from './types'
 
-  const sections = ['Terminal', 'VS Code']
-  let section = $state(sections[0])
-  // VS Code asks the Marketplace: only once the section is opened.
-  let seen = $state(false)
+  // The Terminal and the VS Code tabs: the same header and queue panel around each one.
+  let { section }: { section: 'Terminal' | 'VS Code' } = $props()
+
   let job = $state<JobState>({ running: false, action: '', lines: [] })
-  // Bumped when a queue of this tab ends: both sections read their state again.
+  // Bumped when a queue of this tab ends: the tab reads its state again.
   let finished = $state(0)
 
   // Terminals are installed through the apps queue.
-  const ours = (j: JobState) => ['font', 'extensions', 'install'].includes(j.action)
+  const ours = (j: JobState) => (section === 'Terminal' ? ['font', 'install'] : ['extensions', 'extensions-remove']).includes(j.action)
 
   async function readJob() {
     const wasRunning = job.running
@@ -32,21 +31,13 @@
 </script>
 
 <header>
-  <div class="row">
-    <h2>Programação</h2>
-    {#each sections as name}
-      <button
-        aria-pressed={section === name}
-        onclick={() => {
-          section = name
-          seen ||= name === 'VS Code'
-        }}>{name}</button
-      >
-    {/each}
-  </div>
+  <div class="row"><h2>{section}</h2></div>
 </header>
 
 {#if ours(job)}<JobPanel {job} />{/if}
 
-<div hidden={section !== 'Terminal'}><Terminal busy={job.running} {finished} /></div>
-{#if seen}<div hidden={section !== 'VS Code'}><VsCode busy={job.running} {finished} /></div>{/if}
+{#if section === 'Terminal'}
+  <Terminal busy={job.running} {finished} />
+{:else}
+  <VsCode busy={job.running} {finished} />
+{/if}

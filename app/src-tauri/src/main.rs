@@ -166,13 +166,16 @@ fn run_engine_job(app: &AppHandle, args: &[&str]) -> Result<(), String> {
 
 /// Starts a queue in the background. Only one at a time.
 fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Result<(), String> {
-    let apps = matches!(action, "install" | "update");
+    // These change what is installed: the tray count follows.
+    let apps = matches!(action, "install" | "update" | "uninstall" | "purge");
     let valid: fn(&str) -> bool = match action {
-        "install" | "update" => catalog::valid_item,
+        // purge: uninstall and list what stayed behind; clean: remove what was listed.
+        "install" | "update" | "uninstall" | "purge" => catalog::valid_item,
+        "clean" => |item| item.len() == 12 && item.bytes().all(|b| b.is_ascii_hexdigit()),
         // The engine always elevates these, one UAC per batch.
         "apply" | "undo" => catalog::valid_tweak_id,
         "restore" => |item| item == "ponto-de-restauracao",
-        "font" | "extensions" => catalog::valid_plain_id,
+        "font" | "extensions" | "extensions-remove" => catalog::valid_plain_id,
         _ => return Err(format!("Ação desconhecida: {action}")),
     };
     if items.is_empty() || !items.iter().all(|item| valid(item)) {
@@ -248,6 +251,15 @@ async fn terminal_state() -> Result<Value, String> {
 #[tauri::command]
 async fn terminal_save(settings: Value) -> Result<Value, String> {
     blocking(move || run_json_with(&["terminal-save"], &settings.to_string())).await
+}
+
+/// A Nerd Font file, base64, to show the font before installing it. The engine downloads it.
+#[tauri::command]
+async fn font_preview(name: String) -> Result<Value, String> {
+    if !catalog::valid_plain_id(&name) {
+        return Err("Fonte inválida.".into());
+    }
+    blocking(move || run_json(&["font-preview", "-Items", &name])).await
 }
 
 /// The prompt as oh-my-posh prints it, ANSI colors included. The engine checks the theme.
@@ -483,6 +495,7 @@ fn main() {
             terminal_save,
             terminal_link,
             terminal_prompt,
+            font_preview,
             personalize_state,
             personalize_set,
             restart_explorer,

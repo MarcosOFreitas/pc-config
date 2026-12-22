@@ -15,7 +15,7 @@
   const log = $derived(events.filter((e) => e.log || e.error).map((e) => (e.item ? `[${label(e.item)}] ${e.log}` : e.error)))
   const errors = $derived(events.filter((e) => e.error).map((e) => e.error))
   const done = $derived(events.find((e) => e.done))
-  const apps = $derived(job.action === 'install' || job.action === 'update')
+  const apps = $derived(['install', 'update', 'uninstall', 'purge'].includes(job.action))
 </script>
 
 {#if job.lines.length && !hidden}

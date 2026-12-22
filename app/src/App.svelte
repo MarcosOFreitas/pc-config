@@ -10,7 +10,8 @@
     ['Aplicativos', 'apps'],
     ['Otimização', 'gauge'],
     ['Personalização', 'brush'],
-    ['Programação', 'code'],
+    ['Terminal', 'terminal'],
+    ['VS Code', 'code'],
     ['Ajustes', 'settings'],
   ]
   let tab = $state(tabs[0][0])
@@ -37,7 +38,8 @@
   <div hidden={tab !== 'Aplicativos'}><Apps /></div>
   <div hidden={tab !== 'Otimização'}><Tweaks /></div>
   {#if opened.includes('Personalização')}<div hidden={tab !== 'Personalização'}><Personalization /></div>{/if}
-  {#if opened.includes('Programação')}<div hidden={tab !== 'Programação'}><Programming /></div>{/if}
+  {#if opened.includes('Terminal')}<div hidden={tab !== 'Terminal'}><Programming section="Terminal" /></div>{/if}
+  {#if opened.includes('VS Code')}<div hidden={tab !== 'VS Code'}><Programming section="VS Code" /></div>{/if}
   {#if tab === 'Ajustes'}<Settings />{/if}
 </main>
 

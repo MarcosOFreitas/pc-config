@@ -48,7 +48,8 @@ export type PersonalizeState = {
     /** Windhawk mod that has to be installed before this can be changed. */
     missingMod: string | null
   }[]
-  tray: { name: string; shown: number }[]
+  /** Programs that have an icon near the clock. */
+  tray: { name: string; shown: number; running: boolean; icon: string | null }[]
 }
 
 /** One line of engine.ps1 output during a queue. */
@@ -60,7 +61,11 @@ export type JobLine = {
   admin?: boolean
   failed?: string[]
   error?: string
+  /** What an uninstall left behind. */
+  leftovers?: Leftover[]
 }
+
+export type Leftover = { id: string; kind: 'pasta' | 'atalho' | 'registro'; path: string; data: boolean; admin: boolean }
 
 export type TerminalPrefs = {
   theme: string
