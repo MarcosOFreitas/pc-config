@@ -111,6 +111,8 @@ Instalador (2026-12-22):
 - Assinatura de código é condição para distribuir a quem tem a proteção ligada.
 - Cartão de progresso e recolher categorias: vistos no navegador com motor falso, não numa instalação real.
 
+Exportar e importar lista (2026-12-22): regras com `cargo test`; menu, diálogo e confirmação vistos no navegador com motor falso. Não testado no app real: gravar em Downloads e escolher o arquivo.
+
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.

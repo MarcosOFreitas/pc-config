@@ -46,6 +46,12 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 9. A lista de categorias da barra pode ser recolhida (escolha guardada); recolhida, o seletor de categoria aparece na tela.
 10. Trabalho em andamento: cartão preso no topo com a ação e o nome do item, posição no lote, última linha do instalador e um PC animado. A animação roda mesmo com os efeitos de animação do Windows desligados (é o único sinal de que uma instalação longa está viva); as demais seguem o Windows.
 
+## Levar a lista para outro PC
+1. Menu "mais opções" do topo: **Exportar lista** grava uma cópia do `apps.json` em Downloads (`pc-config-apps.json`, sem sobrescrever); **Importar lista…** lê um arquivo desses.
+2. Importar não instala nada. O app mostra quantos apps o arquivo tem e pergunta: somar à lista atual (só o que falta, por gerenciador e ID) ou substituir. A lista anterior fica em `apps.json.bak`.
+3. O arquivo é entrada não confiável: `catalog.rs` confere categorias, campos e IDs; uma entrada inválida recusa o arquivo inteiro. A categoria `Terminal` é mantida.
+4. "Instalar os que faltam" vale para a vista aberta, pede confirmação e, em "Todas", pula os opcionais.
+
 ## Desinstalar
 1. Pelo próprio gerenciador (`winget`, `choco`, `npm`, `uv`), sempre com confirmação. A entrada continua no `apps.json`.
 2. Duas formas: só desinstalar, ou completa (`purge`), que depois lista o que sobrou. Nada é apagado sem o usuário marcar e confirmar.

@@ -40,6 +40,8 @@ Os scripts estão ganhando um app com as abas Aplicativos, Otimização, Persona
 
 **Instalar:** rode o `PC-Config_<versão>_x64-setup.exe` (instala só para o seu usuário, sem admin). Na primeira abertura o app copia os scripts para `~\pc-config`; se essa pasta já for um clone git, usa o clone sem mexer. Uma versão nova atualiza os scripts (os que você alterou ganham `.bak`) e mantém `apps.json`, `vscode\` e `windhawk\`. **Desinstalar:** Configurações do Windows > Aplicativos instalados; a pasta `~\pc-config` fica, porque o seu perfil do PowerShell pode carregar arquivos dela. O instalador não é assinado: o SmartScreen avisa na primeira execução, e um PC com o **Controle de Aplicativo Inteligente** ligado (Segurança do Windows > Controle de aplicativos e navegador) bloqueia o arquivo sem opção de continuar.
 
+**Levar a lista para outro PC:** na aba Aplicativos, menu `⋯` > **Exportar lista** (sai em Downloads). No outro PC, **Importar lista…**, depois **Instalar os que faltam**.
+
 **Gerar o instalador** (sai em `app\src-tauri\target\release\bundle\nsis`):
 
 ```powershell

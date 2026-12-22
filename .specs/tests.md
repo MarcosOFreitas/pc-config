@@ -44,6 +44,7 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | Ícones da bandeja só de programas que existem; GUIDs de pasta resolvidos | Lista cheia de versões antigas |
 | `app/tests/theme.test.ts`: borda de campo com 3:1 nos dois temas | Campo que não se acha |
 | `cargo test`: o `apps.json` é regravado byte a byte e as operações de categoria | Edição que estraga a lista |
+| `cargo test`: importar lista (somar, substituir, ida e volta, arquivo malicioso) | Lista perdida ou ID perigoso aceito |
 | `cargo test`: cópia dos scripts do app instalado (pasta vazia, atualização, clone git) | Perder a lista do usuário numa versão nova |
 | `.\sandbox.ps1 -Passos instalador` (`tools/installer_check.ps1`) | Instalador que não abre ou deixa resto |
 | `vscode-diff` aponta chave e `vscode-apply` guarda `.bak` (`APPDATA` temporário) | Segredo no repo público; configuração perdida |
