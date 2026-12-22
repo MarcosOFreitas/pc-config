@@ -10,6 +10,35 @@ $WtSettingsPath = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d
 # Starts with a letter, digit or _: "." and ".." would hit the root of the Alias: drive.
 $AliasNamePattern = '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}\z'
 $NerdFonts = 'Meslo', 'CascadiaCode', 'JetBrainsMono', 'FiraCode', 'Hack'   # names of `oh-my-posh font install`
+# One regular file of each, from a fixed release, to show a font before installing it. A file
+# that does not match its hash is not used: the app's window parses it.
+$FontFilesUrl = 'https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.4.0/patched-fonts'
+$FontFiles = @{
+    Meslo         = 'Meslo/S/Regular/MesloLGSNerdFont-Regular.ttf', '44ae9b687639c1529ecd01e5d0ae8d98f3b30cb20b02bbe4e6d9fb474c8dee36'
+    CascadiaCode  = 'CascadiaCode/CaskaydiaCoveNerdFont-Regular.ttf', '701d7ec08f58f07251c1758361c5d1ab57ba0a867dd378cbb0fa52e1d2beccad'
+    JetBrainsMono = 'JetBrainsMono/Ligatures/Regular/JetBrainsMonoNerdFont-Regular.ttf', '0ec29a68b539ece7078fc714cebff0c0accb2f4948f8f7963d9f5e86633b12d9'
+    FiraCode      = 'FiraCode/Regular/FiraCodeNerdFont-Regular.ttf', '29b619655612cb273e034737408b9508a04beb63c1ddbdfaa9a6846c409c7a2e'
+    Hack          = 'Hack/Regular/HackNerdFont-Regular.ttf', '7e6b5d86baee613984b10cef14c8d6aee86c976a3d1cbd87abffd424d6ec4c64'
+}
+$FontCache = "$env:LOCALAPPDATA\pc-config\fonts"
+
+# The preview file of a font, downloaded once. Throws when it cannot be trusted.
+function Get-FontPreview($name, $cache = $FontCache) {
+    if ($NerdFonts -cnotcontains $name) { throw "fonte desconhecida: $name" }
+    $source, $hash = $FontFiles[$name]
+    $file = Join-Path $cache "$name.ttf"
+    if (-not (Test-Path $file) -or (Get-FileHash $file).Hash -ne $hash) {
+        New-Item -ItemType Directory -Force $cache -ErrorAction Stop | Out-Null
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
+        Invoke-WebRequest "$FontFilesUrl/$source" -OutFile "$file.part" -UseBasicParsing -ErrorAction Stop
+        if ((Get-FileHash "$file.part").Hash -ne $hash) {
+            Remove-Item "$file.part"
+            throw 'o arquivo baixado nao confere com o esperado'
+        }
+        Move-Item "$file.part" $file -Force -ErrorAction Stop
+    }
+    $file
+}
 $Delegations = @{
     wt      = '{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}', '{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}'
     auto    = '{00000000-0000-0000-0000-000000000000}', '{00000000-0000-0000-0000-000000000000}'

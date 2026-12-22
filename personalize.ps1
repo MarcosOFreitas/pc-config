@@ -62,15 +62,47 @@ function Set-SettingValue($setting, $value) {
     (Get-SettingValue $setting) -eq $value
 }
 
-# One entry per program: Windows keeps one key per icon and path, old versions included.
+# Explorer writes some folders as GUIDs.
+$KnownFolders = @{
+    '{6D809377-6AF0-444B-8957-A3773F02200E}' = $env:ProgramW6432
+    '{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}' = ${env:ProgramFiles(x86)}
+    '{F38BF404-1D43-42F2-9305-67DE0B28FC23}' = $env:SystemRoot
+    '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}' = "$env:SystemRoot\System32"
+}
+function Resolve-TrayPath($path) {
+    if ($path -match '^(\{[0-9A-F-]+\})\\(.*)$' -and $KnownFolders[$Matches[1]]) { return Join-Path $KnownFolders[$Matches[1]] $Matches[2] }
+    $path
+}
+
+# The name Windows shows for the program, not the file name.
+function Get-TrayName($path) {
+    $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+    $name = @($info.FileDescription, $info.ProductName, [IO.Path]::GetFileNameWithoutExtension($path)) |
+        Where-Object { "$_".Trim() } | Select-Object -First 1
+    "$name".Trim() -replace '\.(Root|exe|dll)$', ''
+}
+
+# The registry remembers every icon ever shown: old versions and uninstalled programs are left out.
 function Get-TrayIcon($key = $TrayKey) {
+    $running = @{}
+    foreach ($process in Get-Process) { if ($process.Path) { $running[$process.Path] = $true } }
     $icons = foreach ($item in Get-ChildItem -LiteralPath $key -ErrorAction SilentlyContinue) {
-        $path = $item.GetValue('ExecutablePath')
-        if (-not $path) { continue }
-        [pscustomobject]@{ name = [IO.Path]::GetFileNameWithoutExtension($path); key = $item.PSPath; shown = [int]($item.GetValue('IsPromoted') -eq 1) }
+        $path = Resolve-TrayPath "$($item.GetValue('ExecutablePath'))"
+        # explorer.exe holds icons of Windows itself (safely remove hardware and the like).
+        if (-not $path -or -not (Test-Path -LiteralPath $path) -or (Split-Path $path -Leaf) -eq 'explorer.exe') { continue }
+        [pscustomobject]@{
+            name = Get-TrayName $path; key = $item.PSPath; shown = [int]($item.GetValue('IsPromoted') -eq 1)
+            running = $running.ContainsKey($path); image = $item.GetValue('IconSnapshot')
+        }
     }
     @($icons | Group-Object name | Sort-Object Name | ForEach-Object {
-        [pscustomobject]@{ name = $_.Name; shown = [int](@($_.Group | Where-Object { $_.shown }).Count -gt 0); keys = @($_.Group.key) }
+        # The icon of the copy that is open, when one is.
+        $image = @($_.Group | Sort-Object running -Descending | Where-Object { $_.image })[0].image
+        [pscustomobject]@{
+            name = $_.Name; shown = [int](@($_.Group | Where-Object { $_.shown }).Count -gt 0); keys = @($_.Group.key)
+            running = [bool](@($_.Group | Where-Object { $_.running }).Count)
+            icon = $(if ($image) { "data:image/png;base64,$([Convert]::ToBase64String([byte[]]$image))" } else { $null })
+        }
     })
 }
 

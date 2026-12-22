@@ -5,6 +5,8 @@
   .\engine.ps1 -Action list                                  # apps.json with the installed state
   .\engine.ps1 -Action search -Source npm -Query prettier    # winget, msstore, choco, npm or pypi
   .\engine.ps1 -Action update -Items winget:Git.Git -Admin   # install or update, one item at a time
+  .\engine.ps1 -Action uninstall -Items winget:Git.Git       # purge also lists what stayed behind
+  .\engine.ps1 -Action clean -Items 0123456789ab             # remove leftovers listed by purge
   .\engine.ps1 -Action tweaks                                # tweaks.json with the detected state
   .\engine.ps1 -Action apply -Items modo-escuro,extensoes    # apply or undo; always elevated
   .\engine.ps1 -Action terminal                              # terminal preferences and state
@@ -14,6 +16,7 @@
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'restore', 'probe', 'personalize', 'personalize-set', 'mod-set', 'explorer', 'prompt', 'gallery',
+        'uninstall', 'purge', 'clean', 'extensions-remove', 'font-preview',
         'terminal', 'terminal-save', 'terminal-link', 'font', 'vscode', 'vscode-diff', 'vscode-apply', 'vscode-export', 'extensions')][string]$Action,
     [ValidateSet('winget', 'msstore', 'choco', 'npm', 'pypi')][string]$Source,
     [string]$Query,
@@ -26,6 +29,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 . "$PSScriptRoot\personalize.ps1"   # brings tweaks.ps1 along
 . "$PSScriptRoot\terminal.ps1"
+. "$PSScriptRoot\uninstall.ps1"
 $extensionList = @(Get-Content "$PSScriptRoot\vscode\extensions.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 if ($LogFile -and $LogFile -notmatch '\\pc-config\\logs\\job-\d+\.jsonl\z') { exit 1 }
@@ -98,7 +102,7 @@ function Get-PersonalizeState {
     }
     # This dock replaces the taskbar: its options, and the icon mod, may not show or may clash.
     $dock = [bool]((Get-RegValue "$ModRoot\mac-island-dock" 'Disabled') -eq 0)
-    [ordered]@{ dock = $dock; settings = @($settings); tray = @(Get-TrayIcon | ForEach-Object { [ordered]@{ name = $_.name; shown = $_.shown } }) }
+    [ordered]@{ dock = $dock; settings = @($settings); tray = @(Get-TrayIcon | ForEach-Object { [ordered]@{ name = $_.name; shown = $_.shown; running = $_.running; icon = $_.icon } }) }
 }
 
 # $request: { id, value }, where id is a setting or "tray:<program>".
@@ -412,6 +416,35 @@ function Write-ToolLine($item, $line) {
     Write-Event ([ordered]@{ item = $item; log = $text })
 }
 
+function Uninstall-App($manager, $id) {
+    if ($manager -eq 'winget') {
+        $from = if ($id -match $storeId) { 'msstore' } else { 'winget' }
+        winget uninstall --id $id --exact --source $from --silent --accept-source-agreements --disable-interactivity
+    } elseif ($manager -eq 'choco') {
+        choco uninstall $id -y --no-progress
+    } elseif ($manager -eq 'npm') {
+        npm.cmd uninstall -g $id
+    } elseif ($id -eq 'python') {
+        uv python uninstall --all
+    } else {
+        uv tool uninstall $id
+    }
+}
+
+# Removes what a purge listed, chosen by id.
+function Invoke-CleanQueue($items) {
+    $failed = @()
+    foreach ($item in $items) {
+        Write-Event ([ordered]@{ item = $item.id; status = 'running' })
+        $ok = $true
+        try { Write-ToolLine $item.id (Remove-Leftover $item "$env:LOCALAPPDATA\pc-config\backups") }
+        catch { $ok = $false; Write-ToolLine $item.id $_.Exception.Message }
+        Write-Event ([ordered]@{ item = $item.id; status = $(if ($ok) { 'ok' } else { 'fail' }) })
+        if (-not $ok) { $failed += $item.id }
+    }
+    Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
+}
+
 function Invoke-AppAction($item) {
     $manager, $id = $item -split ':', 2
     $global:LASTEXITCODE = 1   # stays 1 when the tool does not exist
@@ -420,6 +453,10 @@ function Invoke-AppAction($item) {
             oh-my-posh font install $item
         } elseif ($Action -eq 'extensions') {
             code --install-extension $item --force
+        } elseif ($Action -eq 'extensions-remove') {
+            code --uninstall-extension $item
+        } elseif ($Action -in 'uninstall', 'purge') {
+            Uninstall-App $manager $id
         } elseif ($Action -eq 'install') {
             # Same order and fallback as a fresh machine.
             powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item $item
@@ -443,21 +480,25 @@ if ($Action -in 'apply', 'undo') {
     if (@($itemList | Where-Object { $known -cnotcontains $_ })) { Stop-WithError 'item invalido' }
 } elseif ($Action -eq 'restore') {
     if ($Items -cne 'ponto-de-restauracao') { Stop-WithError 'item invalido' }
+} elseif ($Action -eq 'clean') {
+    if (@($itemList | Where-Object { $_ -cnotmatch '^[0-9a-f]{12}\z' })) { Stop-WithError 'item invalido' }
 } elseif ($Action -eq 'mod-set') {
     if ($Items -cnotmatch '^[a-z0-9-]+=[0-9]\z') { Stop-WithError 'item invalido' }
-} elseif ($Action -eq 'font') {
+} elseif ($Action -in 'font', 'font-preview') {
     if (@($itemList | Where-Object { $NerdFonts -cnotcontains $_ })) { Stop-WithError 'item invalido' }
-} elseif ($Action -eq 'extensions') {
+} elseif ($Action -in 'extensions', 'extensions-remove') {
     # Any Marketplace id; code is a .cmd, so nothing but these characters.
     if (@($itemList | Where-Object { $_ -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9][A-Za-z0-9._-]*\z' })) { Stop-WithError 'item invalido' }
 } elseif (@($itemList | Where-Object { $_ -notmatch $itemPattern })) { Stop-WithError 'item invalido' }
-if ($Action -in 'install', 'update', 'apply', 'undo', 'font', 'extensions' -and -not $itemList) { Stop-WithError 'nenhum item' }
+if ($Action -in 'install', 'update', 'uninstall', 'purge', 'clean', 'apply', 'undo', 'font', 'font-preview', 'extensions', 'extensions-remove' -and -not $itemList) { Stop-WithError 'nenhum item' }
 if ($Action -eq 'search' -and (-not $Source -or $Query -notmatch $queryPattern)) { Stop-WithError 'busca invalida' }
 if ($Action -eq 'gallery' -and $Query -and $Query -notmatch $queryPattern) { Stop-WithError 'busca invalida' }
 
 $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 # TODO: elevating with another account's password writes HKCU tweaks to that account.
-if (-not $elevated -and ($Action -in 'apply', 'undo', 'restore' -or ($Admin -and $Action -in 'install', 'update', 'probe'))) { exit (Invoke-Elevated) }
+$toClean = @(if ($Action -eq 'clean') { Read-Leftover | Where-Object { $itemList -ccontains $_.id } })
+if (-not $elevated -and ($Action -in 'apply', 'undo', 'restore' -or ($toClean | Where-Object { $_.admin }) -or
+        ($Admin -and $Action -in 'install', 'update', 'uninstall', 'purge', 'probe'))) { exit (Invoke-Elevated) }
 
 switch ($Action) {
     'list' { Write-Event (Get-AppList) }
@@ -465,6 +506,11 @@ switch ($Action) {
     'icons' { Write-Event (Get-Icons) }
     'tweaks' { Write-Event (Get-TweakList) }
     'terminal' { Write-Event (Get-TerminalState) }
+    'font-preview' {
+        try { $file = Get-FontPreview $itemList[0] }
+        catch { Stop-WithError "previa indisponivel: $($_.Exception.Message)" }
+        Write-Event @{ data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) }
+    }
     'prompt' {
         $problem = Get-ThemeError $Query
         if ($problem) { Stop-WithError $problem }
@@ -493,6 +539,7 @@ switch ($Action) {
         Write-Event @{ done = $true }
     }
     'explorer' { Restart-Explorer; Write-Event @{ done = $true } }
+    'clean' { Invoke-CleanQueue $toClean }
     'vscode' { Write-Event (Get-VsCodeState) }
     'gallery' {
         try { Write-Event ([ordered]@{ results = @(Search-Gallery $Query) }) }
@@ -529,9 +576,21 @@ switch ($Action) {
     }
     default {
         $failed = @()
+        $leftovers = @()
         foreach ($item in $itemList) {
             Write-Event ([ordered]@{ item = $item; status = 'running' })
+            if ($Action -eq 'purge') {
+                $manager, $id = $item -split ':', 2
+                $footprint = Get-Footprint $manager $id
+            }
             $ok = Invoke-AppAction $item
+            # Only after a real uninstall: otherwise everything it has would look left behind.
+            if ($Action -eq 'purge' -and $ok) {
+                $found = @(Find-Leftover $footprint)
+                $leftovers += $found
+                Save-Leftover $leftovers
+                Write-Event ([ordered]@{ item = $item; leftovers = @($found) })
+            }
             Write-Event ([ordered]@{ item = $item; status = $(if ($ok) { 'ok' } else { 'fail' }) })
             if (-not $ok) { $failed += $item }
         }

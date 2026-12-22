@@ -300,13 +300,21 @@ Assert ((Set-SettingValue $choice 0) -and (Get-SettingValue $choice) -eq 0) 'a s
 $refused = $false; try { Set-SettingValue $choice 7 } catch { $refused = $true }
 Assert ($refused -and (Get-RegValue $scratch 'v') -eq 0) 'a value outside the options is not written'
 $tray = 'HKCU:\Software\PcConfigTests\Tray'
-foreach ($n in '1', '2') { Set-Reg "$tray\$n" 'ExecutablePath' "{6D809377-6AF0-444B-8957-A3773F02200E}\App\v$n\chat.exe" 'String' }
+$apps = Join-Path $env:TEMP "pc-config-tray-$PID"
+foreach ($n in '1', '2') {
+    New-Item -ItemType Directory -Force "$apps\v$n" | Out-Null
+    Set-Content "$apps\v$n\chat.exe" 'x'
+    Set-Reg "$tray\$n" 'ExecutablePath' "$apps\v$n\chat.exe" 'String'
+}
+Set-Reg "$tray\3" 'ExecutablePath' "$apps\uninstalled\gone.exe" 'String'
 $icons = @(Get-TrayIcon $tray)
-Assert ($icons.Count -eq 1 -and $icons[0].name -eq 'chat' -and $icons[0].shown -eq 0) 'tray icons are one per program'
+Assert ($icons.Count -eq 1 -and $icons[0].name -eq 'chat' -and $icons[0].shown -eq 0 -and -not $icons[0].running) 'tray icons are one per program, without the uninstalled ones'
+Assert ((Resolve-TrayPath '{6D809377-6AF0-444B-8957-A3773F02200E}\App\a.exe') -eq "$env:ProgramW6432\App\a.exe") 'folder GUIDs of the tray paths are resolved'
 Set-TrayIcon 'chat' 1 $tray
 Assert ((Get-RegValue "$tray\1" 'IsPromoted') -eq 1 -and (Get-RegValue "$tray\2" 'IsPromoted') -eq 1) 'every icon of the program is shown together'
 $refused = $false; try { Set-TrayIcon 'other' 1 $tray } catch { $refused = $true }
 Assert $refused 'an unknown tray program is refused'
+Remove-Item $apps -Recurse -Force
 # The tray icons of Windows itself only hide through a Windhawk mod (the registry policies are ignored).
 $ModRoot = 'HKCU:\Software\PcConfigTests\Mods'
 $modded = [pscustomobject]@{ id = 'y'; mod = 'tray-mod'; name = 'hideNetworkIcon'; default = 0; options = $choice.options }
@@ -361,6 +369,62 @@ if (Get-Command code -ErrorAction SilentlyContinue) {
 }
 $env:APPDATA = $appData
 Remove-Item $temp -Recurse -ErrorAction SilentlyContinue
+
+# Uninstalling: what counts as a leftover, and what is never touched. Everything here is scratch.
+. "$PSScriptRoot\uninstall.ps1"
+$box = Join-Path $env:TEMP "pc-config-leftovers-$PID"
+$key = 'HKCU:\Software\PcConfigTests\Leftover'
+foreach ($dir in 'program\PcTool', 'program\Other', 'program\Microsoft', 'program\Shared', 'data\Vendor\PcTool', 'data\PcToolKept', 'menu', 'real') {
+    New-Item -ItemType Directory -Force "$box\$dir" | Out-Null
+}
+New-Item -Force "$key\reg\PcTool", "$key\arp\other" | Out-Null
+Set-ItemProperty "$key\arp\other" InstallLocation "$box\program\Shared"
+Set-Content "$box\real\tool.exe" 'x'
+$com = New-Object -ComObject WScript.Shell
+foreach ($pair in @(@('menu\PcTool.lnk', "$box\gone.exe"), @('menu\PcToolKept.lnk', "$box\real\tool.exe"))) {
+    $link = $com.CreateShortcut("$box\$($pair[0])"); $link.TargetPath = $pair[1]; $link.Save()
+}
+$LeftoverRoots = @(
+    @{ kind = 'pasta'; path = "$box\program"; data = $false; admin = $true }
+    @{ kind = 'pasta'; path = "$box\data"; data = $true; admin = $false }
+    @{ kind = 'atalho'; path = "$box\menu"; data = $false; admin = $false }
+    @{ kind = 'registro'; path = "$key\reg"; data = $true; admin = $false }
+)
+$ArpKeys = @("$key\arp")
+# The name comes from the uninstall entry that goes away, not from the id.
+New-Item -Force "$key\arp\{11111111-2222-3333-4444-555555555555}" | Out-Null
+Set-ItemProperty -LiteralPath "$key\arp\{11111111-2222-3333-4444-555555555555}" DisplayName 'PcTool 2.0.1 (x64)'
+$print = Get-Footprint 'winget' 'Vendor.pctool-cli'
+Remove-Item -LiteralPath "$key\arp\{11111111-2222-3333-4444-555555555555}"
+$seen = Resolve-Footprint $print
+Assert (($seen.names -join ',') -eq 'PcTool,pctool-cli' -and $seen.vendor -eq 'Vendor') "the removed uninstall entry names the app, without version or architecture ($($seen.names -join ','))"
+Assert ((Resolve-Footprint (Get-Footprint 'winget' 'DBeaver.DBeaver.Community')).names -notcontains 'Community') 'the edition of an id is never taken for the app'
+$found = @(Find-Leftover $print)
+$paths = @($found | ForEach-Object { $_.path }) | Sort-Object
+$expected = @("$box\data\Vendor\PcTool", "$box\menu\PcTool.lnk", "$box\program\PcTool", "$key\reg\PcTool") | Sort-Object
+Assert (($paths -join '|') -eq ($expected -join '|')) "leftovers are the folder, the vendor folder, the dead shortcut and the key ($($paths -join ', '))"
+$entries = @(Get-ArpEntry)
+Assert (-not (Test-Leftover 'pasta' "$box\program\Microsoft" $entries)) 'a generic folder name is never a leftover'
+Assert (-not (Test-Leftover 'pasta' "$box\program\Shared" $entries)) 'a folder an installed program uses is never a leftover'
+Assert (-not (Test-Leftover 'pasta' "$box\real" $entries) -and -not (Test-Leftover 'pasta' "$box\program" $entries) -and
+    -not (Test-Leftover 'pasta' $env:SystemRoot $entries) -and -not (Test-Leftover 'pasta' "$box\program\Other\..\PcTool" $entries)) 'nothing outside the known places is removable'
+cmd.exe /c mklink /J "$box\data\PcJunction" "$box\real" | Out-Null
+Assert (-not (Test-Leftover 'pasta' "$box\data\PcJunction" $entries)) 'a junction is never removed'
+Save-Leftover $found "$box\leftovers.json"
+Assert (@(Read-Leftover "$box\leftovers.json").Count -eq 4) 'the scan is read back as a list'
+$recycled = @()
+function Move-ToRecycleBin($path) { $script:recycled += $path; Remove-Item -LiteralPath $path -Recurse -Force }
+foreach ($item in Read-Leftover "$box\leftovers.json") { $null = Remove-Leftover $item "$box\backup" }
+Assert ($recycled.Count -eq 3 -and -not (Test-Path "$key\reg\PcTool") -and @(Get-ChildItem "$box\backup\*.reg").Count -eq 1) 'files go to the recycle bin and the key is exported before it is deleted'
+$refused = try { $null = Remove-Leftover ([pscustomobject]@{ kind = 'pasta'; path = "$box\program\Microsoft" }) "$box\backup"; $false } catch { $true }
+Assert ($refused -and (Test-Path "$box\program\Microsoft")) 'removing checks the gate again'
+[IO.Directory]::Delete("$box\data\PcJunction")
+Remove-Item $box -Recurse -Force
+Remove-Item 'HKCU:\Software\PcConfigTests' -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($case in @(@('uninstall', 'winget:a&calc'), @('clean', '..\..\Windows'))) {
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action $case[0] -Items $case[1] | Out-String
+    Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses $($case[0]) of $($case[1])"
+}
 
 if ($failed) { Write-Host "`n$failed falha(s)" -ForegroundColor Red; exit 1 }
 Write-Host "`nTudo ok" -ForegroundColor Green
