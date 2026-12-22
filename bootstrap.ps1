@@ -47,6 +47,8 @@ if (Test-Path "$dest\.git") {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     Expand-Archive $zip $tmp -Force
     New-Item -ItemType Directory -Force $dest | Out-Null
+    # The app may have saved your list here already.
+    if (Test-Path "$dest\apps.json") { Copy-Item "$dest\apps.json" "$dest\apps.json.bak" -Force }
     Copy-Item "$tmp\pc-config-main\*" $dest -Recurse -Force
     Remove-Item $zip, $tmp -Recurse -Force
     Get-ChildItem $dest -Recurse -File | Unblock-File

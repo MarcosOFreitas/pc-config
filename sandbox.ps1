@@ -10,12 +10,13 @@
   .\sandbox.ps1 -Passos tweaks        # apply every tweak, undo, compare
   .\sandbox.ps1 -Passos personalizacao  # app's Personalizacao tab, with screenshots
   .\sandbox.ps1 -Passos desinstalar     # app's full uninstall and leftover removal
+  .\sandbox.ps1 -Passos instalador      # app's installer: install, open, update, uninstall
   .\sandbox.ps1 -Passos shell,vscode,programacao -InstalarAntes Microsoft.VisualStudioCode   # app's Programacao tab
   .\sandbox.ps1 -Passos install,vscode -Categoria Midia -InstalarAntes Microsoft.VisualStudioCode   # short run
 #>
 param(
     # wsl needs nested virtualization and git.ps1 asks for input: neither works in the Sandbox.
-    [ValidateSet('tweaks', 'debloat', 'windows', 'shell', 'install', 'vscode', 'programacao', 'personalizacao', 'desinstalar')]
+    [ValidateSet('tweaks', 'debloat', 'windows', 'shell', 'install', 'vscode', 'programacao', 'personalizacao', 'desinstalar', 'instalador')]
     [string[]]$Passos = @('debloat', 'windows', 'shell', 'install', 'vscode'),
     [int]$TimeoutMin = 90,
     [int]$Tail = 150,
@@ -58,13 +59,14 @@ foreach ($id in @(__ANTES__)) {
 }
 $categoria = @(__CATEGORIA__)
 $steps = @(__PASSOSQ__)
-# 'tweaks', 'programacao', 'personalizacao' and 'desinstalar' are tests, not bootstrap steps: with them (or -Categoria) the steps run one by one.
-if ($categoria -or $steps -contains 'tweaks' -or $steps -contains 'programacao' -or $steps -contains 'personalizacao' -or $steps -contains 'desinstalar') {
+# 'tweaks', 'programacao', 'personalizacao', 'desinstalar' and 'instalador' are tests, not bootstrap steps: with them (or -Categoria) the steps run one by one.
+if ($categoria -or $steps -contains 'tweaks' -or $steps -contains 'programacao' -or $steps -contains 'personalizacao' -or $steps -contains 'desinstalar' -or $steps -contains 'instalador') {
     foreach ($step in $steps) {
         if ($step -eq 'tweaks') { & "$dest\tools\tweaks_roundtrip.ps1" 2>&1 | Out-Host }
         elseif ($step -eq 'programacao') { & "$dest\tools\programming_check.ps1" 2>&1 | Out-Host }
         elseif ($step -eq 'personalizacao') { & "$dest\tools\personalize_check.ps1" 2>&1 | Out-Host }
         elseif ($step -eq 'desinstalar') { & "$dest\tools\uninstall_check.ps1" 2>&1 | Out-Host }
+        elseif ($step -eq 'instalador') { & "$dest\tools\installer_check.ps1" 2>&1 | Out-Host }
         elseif ($step -eq 'install' -and $categoria) { & "$dest\install.ps1" -Categoria $categoria 2>&1 | Out-Host }
         else { & "$dest\$step.ps1" 2>&1 | Out-Host }
     }

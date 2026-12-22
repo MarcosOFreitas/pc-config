@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod catalog;
+mod seed;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
@@ -488,7 +489,17 @@ fn main() {
             show_main(app)
         }))
         .manage(Job::default())
-        .setup(|app| Ok(build_tray(app)?))
+        .setup(|app| {
+            // The installed app carries the scripts; a dev build runs those of the repo.
+            if !cfg!(debug_assertions) {
+                let bundle = app.path().resource_dir()?.join("engine");
+                // Not fatal: without the scripts each tab says what is missing.
+                if let Err(e) = seed::seed(&bundle, &repo_root()) {
+                    eprintln!("scripts: {e}");
+                }
+            }
+            Ok(build_tray(app)?)
+        })
         .invoke_handler(tauri::generate_handler![
             list_apps,
             search,
