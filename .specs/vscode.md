@@ -1,5 +1,7 @@
 # vscode.ps1
 
+Gatilho: ao alterar `vscode.ps1` ou `vscode/`.
+
 ## Objetivo
 Reproduzir extensões e configurações do VS Code em qualquer máquina.
 
@@ -24,3 +26,5 @@ Reproduzir extensões e configurações do VS Code em qualquer máquina.
 
 ## TODO
 - Extensões tiradas da lista não são desinstaladas.
+
+Veja também: `docs/architecture.md`

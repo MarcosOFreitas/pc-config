@@ -2,7 +2,7 @@
 
 Scripts para configurar uma máquina Windows 11 do zero: apps, debloat, preferências do Windows, shell, VS Code, git, WSL e mods do Windhawk.
 
-> **Retomando o projeto?** Leia [`.specs/STATUS.md`](.specs/STATUS.md): o que foi testado e o que não, decisões, armadilhas e pendências.
+> **Retomando o projeto?** Leia [`.specs/status.md`](.specs/status.md): o que foi testado e o que não, decisões, armadilhas e pendências.
 
 ## Máquina nova
 
@@ -33,6 +33,10 @@ Baixa o repo para `~\pc-config`, roda todos os scripts na ordem e deixa a pasta 
 | `-Destino` | pasta do repo | `~\pc-config` |
 
 Num PC já configurado, rode `.\vscode.ps1 -Exportar` antes: o passo `vscode` sobrescreve `settings.json`.
+
+## App desktop (planejado)
+
+Os scripts vão ganhar um app com as abas Aplicativos, Otimização e Programação. Ainda não há código: veja o [roadmap](docs/roadmap.md) e a [arquitetura](docs/architecture.md).
 
 ## Scripts avulsos
 
@@ -87,8 +91,10 @@ Edite `apps.json`, na categoria certa:
 | `vscode/` | `extensions.txt`, `settings.json`, `keybindings.json` |
 | `windhawk/mods.json` | Mods e configurações do Windhawk (exportado da máquina) |
 | `themes/amro.omp.json` | Cópia local do tema Oh My Posh (funciona offline) |
-| `.specs/` | Requisitos e decisões: um arquivo por script, mais `STATUS.md`, `apps.md`, `tests.md` e `sandbox.md` |
-| `CLAUDE.md` | Regras para quem edita o repo (incluindo agentes) |
+| `.specs/` | Regras curtas: por script, por aba do app e gerais (`status.md` primeiro) |
+| `docs/` | Arquitetura, roadmap e decisões |
+| `tools/check.ps1` | Roda todas as checagens |
+| `AGENTS.md` | Regras para quem edita o repo (incluindo agentes); `CLAUDE.md` importa |
 
 ## Testar
 
@@ -101,7 +107,7 @@ O Sandbox não tem Microsoft Store, WSL nem reinício: veja os limites em [`.spe
 
 ## Windhawk
 
-O Windhawk não tem comando para instalar mods. O `windhawk.ps1` só restaura as configurações dos mods **já instalados** e lista os que faltam, com o link de cada um. Fluxo numa máquina nova: instalar o Windhawk (`install.ps1`), instalar os mods listados pela interface, rodar `.\windhawk.ps1` como admin. Para atualizar o repo depois de mexer nos mods: `.\windhawk.ps1 -Exportar` e revisar o diff (repo público). A lista atual e o porquê dos cortes estão em [`.specs/STATUS.md`](.specs/STATUS.md).
+O Windhawk não tem comando para instalar mods. O `windhawk.ps1` só restaura as configurações dos mods **já instalados** e lista os que faltam, com o link de cada um. Fluxo numa máquina nova: instalar o Windhawk (`install.ps1`), instalar os mods listados pela interface, rodar `.\windhawk.ps1` como admin. Para atualizar o repo depois de mexer nos mods: `.\windhawk.ps1 -Exportar` e revisar o diff (repo público). A lista atual e o porquê dos cortes estão em [`.specs/status.md`](.specs/status.md).
 
 ## Aliases do perfil
 

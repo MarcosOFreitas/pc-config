@@ -1,5 +1,7 @@
 # bootstrap.ps1
 
+Gatilho: ao alterar `bootstrap.ps1`.
+
 ## Objetivo
 Configurar um PC recém-formatado com um único comando, sem git instalado:
 
@@ -25,3 +27,5 @@ irm https://raw.githubusercontent.com/MarcosOFreitas/pc-config/main/bootstrap.ps
 
 ## Status de teste
 Testado no Sandbox com cópia local (o convidado usa o repo mapeado, não a URL) e a seleção de passos. **Nunca testado** via `irm | iex` com a URL pública, nem `-Destino` num PC já configurado.
+
+Veja também: `docs/architecture.md`

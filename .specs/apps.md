@@ -1,5 +1,7 @@
 # apps.json
 
+Gatilho: ao alterar `apps.json`.
+
 Fonte única da lista de apps (o `install.ps1` lê só este arquivo). Não duplicar a lista aqui.
 
 ## Formato
@@ -23,3 +25,5 @@ Fonte única da lista de apps (o `install.ps1` lê só este arquivo). Não dupli
 - Docker Desktop fica em `Dev` com fallback choco; o winget às vezes falha com código 1618 (MSI ocupado).
 - Para saber o que está instalado e fora da lista: `.\install.ps1 -Exportar`.
 - Apps da Store não instalam no Sandbox; na máquina real, nunca foram testados.
+
+Veja também: `docs/architecture.md`

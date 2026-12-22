@@ -1,5 +1,7 @@
 # install.ps1
 
+Gatilho: ao alterar `install.ps1`.
+
 ## Objetivo
 Instalar os apps de `apps.json` numa máquina nova, sem interação.
 
@@ -26,3 +28,5 @@ Sandbox limpo (rodada 3): 44 apps instalados; Node, Git LFS e Docker pelo fallba
 ## TODO
 - `--preview` em `uv python install --default`.
 - Store pode exigir conta Microsoft logada.
+
+Veja também: `docs/architecture.md`

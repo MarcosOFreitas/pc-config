@@ -1,5 +1,7 @@
 # windows.ps1
 
+Gatilho: ao alterar `windows.ps1`.
+
 ## Objetivo
 Preferências do Windows, separadas do `debloat.ps1` (que só remove).
 
@@ -23,3 +25,5 @@ Preferências do Windows, separadas do `debloat.ps1` (que só remove).
 
 ## TODO
 - Sem script de desfazer.
+
+Veja também: `docs/architecture.md`

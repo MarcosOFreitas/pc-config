@@ -1,5 +1,7 @@
 # tests.ps1 e lib.ps1
 
+Gatilho: ao alterar `tests.ps1` ou `lib.ps1`.
+
 ## tests.ps1
 Rodar antes de cada commit, nos dois shells:
 ```powershell
@@ -30,3 +32,5 @@ O teste do Windhawk cria chaves em `HKCU:\Software\PcConfigTests` (sem admin) e 
 Funções compartilhadas; dot-source (`. "$PSScriptRoot\lib.ps1"`), nunca copiar:
 - `Set-Reg path name value [type]`: grava e, se o Windows bloquear, avisa e segue.
 - `Get-RegValue path name`: lê pelo `RegistryKey.GetValue` (DWord negativo correto).
+
+Veja também: `docs/architecture.md`

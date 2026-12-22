@@ -1,5 +1,7 @@
 # sandbox.ps1
 
+Gatilho: ao alterar ou rodar `sandbox.ps1`.
+
 ## Objetivo
 Testar o repo num Windows limpo e descartável (Windows Sandbox), sem intervenção, e trazer o log de volta.
 
@@ -38,3 +40,5 @@ Listas com vírgula: use `powershell -Command "& .\sandbox.ps1 -Passos install,v
 
 ## TODO
 - Nenhuma rodada curta (`-Categoria`) foi lançada de verdade; só a geração do script do convidado foi validada.
+
+Veja também: `docs/architecture.md`

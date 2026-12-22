@@ -1,5 +1,7 @@
 # debloat.ps1
 
+Gatilho: ao alterar `debloat.ps1`.
+
 ## Objetivo
 Tirar apps e serviços que o Windows instala por padrão e ajustar desempenho.
 
@@ -23,3 +25,5 @@ Sandbox sem erro (lá não existe UCPD); outra máquina real, onde a primeira ve
 
 ## TODO
 - Script de desfazer. Hoje só o ponto de restauração volta atrás.
+
+Veja também: `docs/architecture.md`

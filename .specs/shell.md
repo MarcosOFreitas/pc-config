@@ -1,5 +1,7 @@
 # shell.ps1 + profile.ps1
 
+Gatilho: ao alterar `shell.ps1` ou `profile.ps1`.
+
 ## Objetivo
 Deixar o PowerShell 7 como shell do dia a dia, com tema, autocomplete e aliases.
 
@@ -21,3 +23,5 @@ Deixar o PowerShell 7 como shell do dia a dia, com tema, autocomplete e aliases.
 
 ## TODO
 - Reescrever o `settings.json` do Windows Terminal perde comentários.
+
+Veja também: `docs/architecture.md`

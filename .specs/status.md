@@ -1,9 +1,11 @@
 # Estado do projeto (leia isto primeiro ao retomar)
 
-Última atualização: 2026-12-11. Repo público, branch `main`. O usuário faz o `git push`; o agente só commita.
+Gatilho: ao retomar o projeto e ao terminar um trabalho.
+
+Última atualização: 2026-12-22. Repo público, branch `main`. O usuário faz o `git push`; o agente só commita.
 
 ## O que é
-Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback choco, Python só via uv), debloat, preferências do Windows, PowerShell 7 + tema, VS Code, git/SSH, WSL e configuração de mods do Windhawk. Entrada para PC novo: `bootstrap.ps1` (uma linha, sem git instalado). Detalhes de cada script em `.specs/<script>.md`; uso em `README.md`; regras de trabalho em `CLAUDE.md`.
+Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback choco, Python só via uv), debloat, preferências do Windows, PowerShell 7 + tema, VS Code, git/SSH, WSL e configuração de mods do Windhawk. Entrada para PC novo: `bootstrap.ps1` (uma linha, sem git instalado). Detalhes de cada script em `.specs/<script>.md`; uso em `README.md`; regras de trabalho em `AGENTS.md`.
 
 ## Matriz de testes (o que foi provado e onde)
 
@@ -54,6 +56,11 @@ Cortados e por quê:
 9. **`hiding.hideWhen` do dock só vale com `hiding.autoHide=1`.**
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
 
+## App desktop (decidido em 2026-12-22)
+- Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
+- Só existe a especificação; nenhum código em `app/`. Próximo passo: fase 0.
+- O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
+
 ## Pendências e próximos passos
 - Rodar `windows.ps1` (cabe no Sandbox: `.\sandbox.ps1 -Passos windows`) e, depois, numa máquina real.
 - Rodar `git.ps1` e `wsl.ps1` numa máquina real, separados, na primeira formatação.
@@ -71,3 +78,5 @@ powershell -NoProfile -File .\tests.ps1    # e também com pwsh
 .\sandbox.ps1                              # rodada completa (~1 h; precisa do recurso Windows Sandbox)
 ```
 Toda correção de bug ganha uma asserção em `tests.ps1` que falha no código antigo. Commits: um por grupo lógico, prefixo `feat|fix|docs|chore|test|refactor`, corpo explica o porquê.
+
+Veja também: `docs/architecture.md`

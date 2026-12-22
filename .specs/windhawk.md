@@ -1,5 +1,7 @@
 # windhawk.ps1
 
+Gatilho: ao alterar `windhawk.ps1` ou `windhawk/`.
+
 ## Objetivo
 Levar as configurações dos mods do Windhawk para uma máquina nova.
 
@@ -25,4 +27,6 @@ Levar as configurações dos mods do Windhawk para uma máquina nova.
 - Subchaves aninhadas em `Settings` são ignoradas.
 - Não testado em máquina limpa (o Sandbox não valida injeção no Explorer).
 - A escrita real em `HKLM` com admin não foi confirmada: depois de o dono aplicar, `taskbarMode=dock` e `MonitorFilter=Cursor` apareceram no registro, mas não se sabe se por este script ou pela interface do Windhawk.
-- O teste automático cobre a restauração (`tests.ps1`, 367 valores). Os mods atuais e o porquê dos cortes estão em `STATUS.md`.
+- O teste automático cobre a restauração (`tests.ps1`, 367 valores). Os mods atuais e o porquê dos cortes estão em `status.md`.
+
+Veja também: `docs/architecture.md`

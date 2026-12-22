@@ -1,5 +1,7 @@
 # wsl.ps1
 
+Gatilho: ao alterar `wsl.ps1`.
+
 ## Objetivo
 WSL 2 com Ubuntu e limites de recurso sensatos.
 
@@ -16,3 +18,5 @@ WSL 2 com Ubuntu e limites de recurso sensatos.
 
 ## Status de teste
 **Nunca executado**: só sintaxe (o Sandbox não tem virtualização aninhada). Na primeira vez, rode sozinho; pode pedir reinício. Depois `wsl --shutdown` para aplicar o `.wslconfig`.
+
+Veja também: `docs/architecture.md`

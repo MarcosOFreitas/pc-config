@@ -1,5 +1,7 @@
 # git.ps1
 
+Gatilho: ao alterar `git.ps1`.
+
 ## Objetivo
 Deixar git e GitHub prontos numa máquina nova: identidade, config global, chave SSH e login.
 
@@ -19,3 +21,5 @@ Deixar git e GitHub prontos numa máquina nova: identidade, config global, chave
 
 ## Status de teste
 **Nunca executado**: só sintaxe. Na primeira vez, rode sozinho (`.\git.ps1`) e confira `git config --global --list`, `ssh -T git@github.com` e a chave em `~/.ssh`.
+
+Veja também: `docs/architecture.md`
