@@ -20,7 +20,7 @@ export type Found = {
   installed: boolean
 }
 
-export type JobState = { running: boolean; action: string; lines: string[] }
+export type JobState = { running: boolean; action: string; total?: number; lines: string[] }
 
 export type Tweak = {
   id: string

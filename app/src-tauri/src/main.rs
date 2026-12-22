@@ -24,6 +24,8 @@ struct Job(Mutex<JobState>);
 struct JobState {
     running: bool,
     action: String,
+    /// Items in the batch, for the progress bar.
+    total: usize,
     lines: Vec<String>,
 }
 
@@ -189,6 +191,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         }
         job.running = true;
         job.action = action.to_string();
+        job.total = items.len();
         job.lines.clear();
     }
     let _ = app.emit("job", ());
@@ -352,7 +355,7 @@ fn start_job(
 #[tauri::command]
 fn job_state(job: State<Job>) -> Result<Value, String> {
     let job = job.0.lock().map_err(|e| e.to_string())?;
-    Ok(json!({ "running": job.running, "action": job.action, "lines": job.lines }))
+    Ok(json!({ "running": job.running, "action": job.action, "total": job.total, "lines": job.lines }))
 }
 
 #[tauri::command]
