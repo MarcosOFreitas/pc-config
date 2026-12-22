@@ -296,7 +296,7 @@
 
 {#if !searched && list}
   <div class="row toolbar">
-    {#if nav.collapsed}
+    {#if nav.categoriesHidden}
       <select aria-label="Categoria" bind:value={nav.view}>
         <option value="">Todas as categorias</option>
         {#each list.categories as category (category.name)}

@@ -32,8 +32,13 @@
   small.addEventListener('change', () => (narrow = small.matches))
   const collapsed = $derived(settings.collapsed ?? narrow)
   $effect(() => {
-    nav.collapsed = collapsed
+    nav.categoriesHidden = collapsed || !settings.categoriesOpen
   })
+
+  function toggleCategories() {
+    settings.categoriesOpen = !settings.categoriesOpen
+    applySettings()
+  }
 
   function toggle() {
     settings.collapsed = !collapsed
@@ -55,16 +60,30 @@
     </button>
   </div>
   {#each tabs as [name, icon]}
-    <button
-      class={['tab', { active: tab === name, last: name === 'Ajustes' }]}
-      aria-current={tab === name ? 'page' : undefined}
-      aria-label={collapsed ? name : undefined}
-      title={collapsed ? name : undefined}
-      onclick={() => open(name)}
-    >
-      <Icon name={icon} />{#if !collapsed}{name}{/if}
-    </button>
-    {#if name === 'Aplicativos' && tab === name && !collapsed && nav.categories.length}
+    {const categories = $derived(name === 'Aplicativos' && tab === name && !collapsed && nav.categories.length > 0)}
+    <div class={['entry', { last: name === 'Ajustes' }]}>
+      <button
+        class={['tab', { active: tab === name }]}
+        aria-current={tab === name ? 'page' : undefined}
+        aria-label={collapsed ? name : undefined}
+        title={collapsed ? name : undefined}
+        onclick={() => open(name)}
+      >
+        <Icon name={icon} />{#if !collapsed}{name}{/if}
+      </button>
+      {#if categories}
+        <button
+          class={['fold', { closed: !settings.categoriesOpen }]}
+          onclick={toggleCategories}
+          aria-expanded={settings.categoriesOpen}
+          aria-label="Categorias"
+          title={settings.categoriesOpen ? 'Recolher as categorias' : 'Mostrar as categorias'}
+        >
+          <Icon name="chevron" />
+        </button>
+      {/if}
+    </div>
+    {#if categories && settings.categoriesOpen}
       <ul aria-label="Categorias">
         <li><button aria-current={nav.view === ''} onclick={() => nav.pick('')}>Todas</button></li>
         {#each nav.categories as category (category.name)}
@@ -147,8 +166,27 @@
     background: var(--surface-2);
     color: var(--text);
   }
-  nav button.last {
+  .entry {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
+  .entry.last {
     margin-top: auto;
+  }
+  .entry .tab {
+    flex: 1;
+  }
+  nav .fold {
+    padding: 4px 8px;
+  }
+  .fold.closed :global(svg) {
+    rotate: 180deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fold :global(svg) {
+      transition: rotate 180ms ease-out;
+    }
   }
   ul {
     list-style: none;

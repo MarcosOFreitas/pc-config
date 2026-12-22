@@ -9,6 +9,8 @@ export type Settings = {
   layout: 'list' | 'grid'
   /** Sidebar with icons only; null follows the window width. */
   collapsed: boolean | null
+  /** The category list under Aplicativos. */
+  categoriesOpen: boolean
 }
 
 export const textSizes = [
@@ -18,7 +20,7 @@ export const textSizes = [
   [18, 'Muito grande'],
 ] as const
 
-const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false, layout: 'list', collapsed: null }
+const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false, layout: 'list', collapsed: null, categoriesOpen: true }
 
 function load(): Settings {
   try {
