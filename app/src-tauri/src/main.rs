@@ -2,10 +2,10 @@
 
 mod catalog;
 
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
@@ -63,7 +63,27 @@ fn engine(args: &[&str]) -> Command {
 
 /// Runs a query action and returns its single JSON object. Blocking.
 fn run_json(args: &[&str]) -> Result<Value, String> {
-    let output = engine(args).output().map_err(|e| e.to_string())?;
+    parse_output(engine(args).output().map_err(|e| e.to_string())?)
+}
+
+/// Same, with `input` on the engine's standard input.
+fn run_json_with(args: &[&str], input: &str) -> Result<Value, String> {
+    let mut child = engine(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    child
+        .stdin
+        .take()
+        .ok_or("no stdin")?
+        .write_all(input.as_bytes())
+        .map_err(|e| e.to_string())?;
+    parse_output(child.wait_with_output().map_err(|e| e.to_string())?)
+}
+
+fn parse_output(output: Output) -> Result<Value, String> {
     let stderr = String::from_utf8_lossy(&output.stderr);
     let value: Value =
         serde_json::from_slice(&output.stdout).map_err(|e| format!("{e}: {stderr}"))?;
@@ -151,6 +171,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         "install" | "update" => catalog::valid_item,
         // The engine always elevates these, one UAC per batch.
         "apply" | "undo" => catalog::valid_tweak_id,
+        "font" | "extensions" => catalog::valid_plain_id,
         _ => return Err(format!("Ação desconhecida: {action}")),
     };
     if items.is_empty() || !items.iter().all(|item| valid(item)) {
@@ -215,6 +236,42 @@ async fn icons() -> Result<Value, String> {
 #[tauri::command]
 async fn list_tweaks() -> Result<Value, String> {
     blocking(|| run_json(&["tweaks"])).await
+}
+
+#[tauri::command]
+async fn terminal_state() -> Result<Value, String> {
+    blocking(|| run_json(&["terminal"])).await
+}
+
+/// Everything in `settings` is validated by the engine before the first write.
+#[tauri::command]
+async fn terminal_save(settings: Value) -> Result<Value, String> {
+    blocking(move || run_json_with(&["terminal-save"], &settings.to_string())).await
+}
+
+#[tauri::command]
+async fn terminal_link() -> Result<Value, String> {
+    blocking(|| run_json(&["terminal-link"])).await
+}
+
+#[tauri::command]
+async fn vscode_state() -> Result<Value, String> {
+    blocking(|| run_json(&["vscode"])).await
+}
+
+#[tauri::command]
+async fn vscode_diff() -> Result<Value, String> {
+    blocking(|| run_json(&["vscode-diff"])).await
+}
+
+#[tauri::command]
+async fn vscode_apply() -> Result<Value, String> {
+    blocking(|| run_json(&["vscode-apply"])).await
+}
+
+#[tauri::command]
+async fn vscode_export() -> Result<Value, String> {
+    blocking(|| run_json(&["vscode-export"])).await
 }
 
 /// The button in the interface is the user's consent to download the module.
@@ -351,6 +408,13 @@ fn main() {
             search,
             icons,
             list_tweaks,
+            terminal_state,
+            terminal_save,
+            terminal_link,
+            vscode_state,
+            vscode_diff,
+            vscode_apply,
+            vscode_export,
             install_module,
             start_job,
             job_state,

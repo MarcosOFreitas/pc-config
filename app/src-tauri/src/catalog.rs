@@ -35,6 +35,14 @@ pub fn valid_tweak_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
+/// Font or VS Code extension id. The engine also checks that it is in its list.
+pub fn valid_plain_id(id: &str) -> bool {
+    id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
 pub fn valid_item(item: &str) -> bool {
     item.split_once(':')
         .is_some_and(|(manager, id)| valid_id(manager, id))
@@ -263,6 +271,20 @@ mod tests {
 
     fn parsed(command: &str) -> Option<(&'static str, String)> {
         parse_command(command).ok()
+    }
+
+    #[test]
+    fn plain_ids() {
+        for id in [
+            "JetBrainsMono",
+            "charliermarsh.ruff",
+            "dbaeumer.vscode-eslint",
+        ] {
+            assert!(valid_plain_id(id), "{id}");
+        }
+        for id in ["", "--force", "a b", "a;calc", "a&calc"] {
+            assert!(!valid_plain_id(id), "{id}");
+        }
     }
 
     #[test]

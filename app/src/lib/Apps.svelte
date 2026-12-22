@@ -211,7 +211,7 @@
                 {/if}
               </span>
               <AppIcon name={app.name} src={icons[key(app)]} />
-              <span class="name">{app.name}<small>{app.manager} · {app.id}</small></span>
+              <span class="name">{app.name}<small>{app.manager} · {app.id}{app.optional ? ' · opcional' : ''}</small></span>
               <span class="muted">{app.version ?? ''}{app.latest ? ` → ${app.latest}` : ''}</span>
               <span class="actions">
                 <span class={['badge', { ok: app.installed && !app.update, warn: app.update }]}>{status(app)}</span>

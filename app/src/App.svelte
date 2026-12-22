@@ -1,15 +1,23 @@
 <script lang="ts">
   import Apps from './lib/Apps.svelte'
+  import Programming from './lib/Programming.svelte'
   import Tweaks from './lib/Tweaks.svelte'
 
   const tabs = ['Aplicativos', 'Otimização', 'Programação']
   let tab = $state(tabs[0])
+  // Reads VS Code and the terminal only once the tab is opened.
+  let programming = $state(false)
+
+  function open(name: string) {
+    tab = name
+    if (name === 'Programação') programming = true
+  }
 </script>
 
 <nav aria-label="Seções">
   <h1>PC-Config</h1>
   {#each tabs as name}
-    <button class={{ active: tab === name }} aria-current={tab === name} onclick={() => (tab = name)}>{name}</button>
+    <button class={{ active: tab === name }} aria-current={tab === name} onclick={() => open(name)}>{name}</button>
   {/each}
 </nav>
 
@@ -17,10 +25,7 @@
   <!-- Kept mounted so a search and the selection survive a tab change. -->
   <div hidden={tab !== 'Aplicativos'}><Apps /></div>
   <div hidden={tab !== 'Otimização'}><Tweaks /></div>
-  {#if tab === 'Programação'}
-    <h2>{tab}</h2>
-    <p class="muted">Ainda não implementado.</p>
-  {/if}
+  {#if programming}<div hidden={tab !== 'Programação'}><Programming /></div>{/if}
 </main>
 
 <style>

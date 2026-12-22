@@ -6,6 +6,8 @@ export type ListedApp = {
   version: string | null
   latest: string | null
   update: boolean
+  /** Not installed by a full run of install.ps1. */
+  optional: boolean
 }
 
 export type AppList = { module: boolean; categories: { name: string; apps: ListedApp[] }[] }
@@ -41,6 +43,30 @@ export type JobLine = {
   failed?: string[]
   error?: string
 }
+
+export type TerminalPrefs = {
+  theme: string
+  prediction: 'list' | 'inline' | 'off'
+  tab: 'MenuComplete' | 'Complete' | 'TabCompleteNext'
+  historySearch: boolean
+  historySize: number
+  noDuplicates: boolean
+  aliases: { name: string; command: string }[]
+}
+
+export type TerminalState = {
+  linked: boolean
+  pwsh: boolean
+  prefs: TerminalPrefs
+  installedFonts: string[]
+  fonts: string[]
+  wt: { font: string; profile: string; profiles: { guid: string; name: string }[] } | null
+  defaultTerminal: 'wt' | 'auto' | 'conhost' | 'outro'
+}
+
+export type VsCodeState = { code: boolean; extensions: { id: string; installed: boolean }[]; extra: string[] }
+
+export type VsCodeFile = { name: string; state: 'igual' | 'diferente' | 'ausente'; diff: string; warnings: string[] }
 
 export const key = (app: { manager: string; id: string }) => `${app.manager}:${app.id}`
 
