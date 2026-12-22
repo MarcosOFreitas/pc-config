@@ -15,7 +15,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// The running (or last) install/update. It lives here because the window may be closed to the
+/// The running (or last) install/update or tweak batch. It lives here because the window may be closed to the
 /// tray while it runs.
 #[derive(Default)]
 struct Job(Mutex<JobState>);
@@ -23,6 +23,7 @@ struct Job(Mutex<JobState>);
 #[derive(Default)]
 struct JobState {
     running: bool,
+    action: String,
     lines: Vec<String>,
 }
 
@@ -143,13 +144,17 @@ fn run_engine_job(app: &AppHandle, args: &[&str]) -> Result<(), String> {
     }
 }
 
-/// Starts an install or update queue in the background. Only one at a time.
+/// Starts a queue in the background. Only one at a time.
 fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Result<(), String> {
-    if !matches!(action, "install" | "update") {
-        return Err(format!("Ação desconhecida: {action}"));
-    }
-    if items.is_empty() || !items.iter().all(|item| catalog::valid_item(item)) {
-        return Err("Lista de pacotes inválida.".into());
+    let apps = matches!(action, "install" | "update");
+    let valid: fn(&str) -> bool = match action {
+        "install" | "update" => catalog::valid_item,
+        // The engine always elevates these, one UAC per batch.
+        "apply" | "undo" => catalog::valid_tweak_id,
+        _ => return Err(format!("Ação desconhecida: {action}")),
+    };
+    if items.is_empty() || !items.iter().all(|item| valid(item)) {
+        return Err("Lista de itens inválida.".into());
     }
     {
         let state = app.state::<Job>();
@@ -158,6 +163,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
             return Err("Já há uma operação em andamento.".into());
         }
         job.running = true;
+        job.action = action.to_string();
         job.lines.clear();
     }
     let _ = app.emit("job", ());
@@ -179,7 +185,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         }
         let _ = app.emit("job", ());
         // With the window closed nobody else updates the tray count.
-        if app.get_webview_window("main").is_none() {
+        if apps && app.get_webview_window("main").is_none() {
             let _ = refresh(&app);
         }
     });
@@ -206,6 +212,11 @@ async fn icons() -> Result<Value, String> {
     blocking(|| run_json(&["icons"])).await
 }
 
+#[tauri::command]
+async fn list_tweaks() -> Result<Value, String> {
+    blocking(|| run_json(&["tweaks"])).await
+}
+
 /// The button in the interface is the user's consent to download the module.
 #[tauri::command]
 async fn install_module() -> Result<Value, String> {
@@ -225,7 +236,7 @@ fn start_job(
 #[tauri::command]
 fn job_state(job: State<Job>) -> Result<Value, String> {
     let job = job.0.lock().map_err(|e| e.to_string())?;
-    Ok(json!({ "running": job.running, "lines": job.lines }))
+    Ok(json!({ "running": job.running, "action": job.action, "lines": job.lines }))
 }
 
 #[tauri::command]
@@ -339,6 +350,7 @@ fn main() {
             list_apps,
             search,
             icons,
+            list_tweaks,
             install_module,
             start_job,
             job_state,

@@ -18,9 +18,20 @@ export type Found = {
   installed: boolean
 }
 
-export type JobState = { running: boolean; lines: string[] }
+export type JobState = { running: boolean; action: string; lines: string[] }
 
-/** One line of engine.ps1 output during an install or update. */
+export type Tweak = {
+  id: string
+  category: string
+  title: string
+  description: string
+  risk: 'baixo' | 'medio'
+  restart: boolean
+  undo: boolean
+  applied: boolean | null
+}
+
+/** One line of engine.ps1 output during a queue. */
 export type JobLine = {
   item?: string
   status?: 'running' | 'ok' | 'fail'

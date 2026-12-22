@@ -1,5 +1,6 @@
 <script lang="ts">
   import Apps from './lib/Apps.svelte'
+  import Tweaks from './lib/Tweaks.svelte'
 
   const tabs = ['Aplicativos', 'Otimização', 'Programação']
   let tab = $state(tabs[0])
@@ -15,7 +16,8 @@
 <main>
   <!-- Kept mounted so a search and the selection survive a tab change. -->
   <div hidden={tab !== 'Aplicativos'}><Apps /></div>
-  {#if tab !== 'Aplicativos'}
+  <div hidden={tab !== 'Otimização'}><Tweaks /></div>
+  {#if tab === 'Programação'}
     <h2>{tab}</h2>
     <p class="muted">Ainda não implementado.</p>
   {/if}

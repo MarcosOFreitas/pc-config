@@ -27,6 +27,14 @@ pub fn valid_id(manager: &str, id: &str) -> bool {
 }
 
 /// "manager:id"
+/// Id of an entry of tweaks.json. The engine also checks that it exists.
+pub fn valid_tweak_id(id: &str) -> bool {
+    id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 pub fn valid_item(item: &str) -> bool {
     item.split_once(':')
         .is_some_and(|(manager, id)| valid_id(manager, id))

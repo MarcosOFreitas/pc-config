@@ -4,7 +4,8 @@
   import { onMount } from 'svelte'
   import AddDialog from './AddDialog.svelte'
   import AppIcon from './AppIcon.svelte'
-  import { key, type AppList, type Found, type JobLine, type JobState, type ListedApp } from './types'
+  import JobPanel from './JobPanel.svelte'
+  import { key, type AppList, type Found, type JobState, type ListedApp } from './types'
 
   const sources = [
     ['winget', 'winget'],
@@ -21,8 +22,8 @@
   let selected = $state<string[]>([])
   let admin = $state(false)
 
-  let job = $state<JobState>({ running: false, lines: [] })
-  let jobHidden = $state(false)
+  let job = $state<JobState>({ running: false, action: '', lines: [] })
+  const ours = (j: JobState) => j.action === 'install' || j.action === 'update'
 
   let query = $state('')
   let searched = $state('')
@@ -35,14 +36,6 @@
   const updates = $derived(apps.filter((a) => a.update))
   const toUpdate = $derived(updates.filter((a) => selected.includes(key(a))))
   const toInstall = $derived(apps.filter((a) => a.installed !== true && selected.includes(key(a))))
-
-  const events = $derived(job.lines.map((line) => JSON.parse(line) as JobLine))
-  // Last status of each item.
-  const statuses = $derived([...new Map(events.flatMap((e) => (e.item && e.status ? [[e.item, e.status] as const] : [])))])
-  const log = $derived(events.filter((e) => e.log || e.error).map((e) => (e.item ? `[${e.item}] ${e.log}` : e.error)))
-  const jobErrors = $derived(events.filter((e) => e.error).map((e) => e.error))
-  const statusText = { running: 'em andamento', ok: 'concluído', fail: 'falhou' }
-  const done = $derived(events.find((e) => e.done))
 
   async function load() {
     loading = true
@@ -74,8 +67,7 @@
   async function readJob() {
     const wasRunning = job.running
     job = await invoke<JobState>('job_state')
-    if (job.running) jobHidden = false
-    if (wasRunning && !job.running) {
+    if (wasRunning && !job.running && ours(job)) {
       selected = []
       load()
     }
@@ -165,31 +157,7 @@
   </p>
 {/if}
 
-{#if job.lines.length && !jobHidden}
-  <section class="job" aria-live="polite">
-    <div class="row">
-      <h3>{job.running ? 'Trabalhando…' : 'Terminou'}</h3>
-      {#if !job.running}<button onclick={() => (jobHidden = true)}>Fechar</button>{/if}
-    </div>
-    {#each statuses as [item, state]}
-      <p class={{ error: state === 'fail' }}>{item}: {statusText[state]}</p>
-    {/each}
-    {#each jobErrors as message}<p class="error">{message}</p>{/each}
-    {#if done?.failed?.length}
-      <p class="error">
-        {done.admin
-          ? 'Alguns instaladores por usuário recusam administrador: desmarque e repita.'
-          : 'Se o instalador pediu permissão, marque "Como administrador" e repita.'}
-      </p>
-    {/if}
-    {#if log.length}
-      <details>
-        <summary>Log</summary>
-        <pre>{log.join('\n')}</pre>
-      </details>
-    {/if}
-  </section>
-{/if}
+{#if ours(job)}<JobPanel {job} />{/if}
 
 {#if searched}
   {#each sources as [source, label]}
@@ -203,7 +171,7 @@
       {:else if !group.found.length}
         <p class="muted">Nada encontrado.</p>
       {:else}
-        <ul>
+        <ul class="items">
           {#each group.found as found (found.id)}
             <li>
               <span></span>
@@ -233,7 +201,7 @@
     {#if category.apps.length}
       <section>
         <h3>{category.name}</h3>
-        <ul>
+        <ul class="items">
           {#each category.apps as app (key(app))}
             {const actionable = $derived(app.installed !== true || app.update)}
             <li>
@@ -264,29 +232,6 @@
 <AddDialog bind:this={dialog} categories={list?.categories.map((c) => c.name) ?? []} onadded={load} />
 
 <style>
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: grid;
-    gap: 10px;
-    padding: 16px 0 12px;
-    background: var(--bg);
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-  h2 {
-    margin: 0;
-    font-size: 20px;
-  }
-  header p {
-    margin: 0 auto 0 4px;
-    color: var(--muted);
-  }
   input[type='search'] {
     flex: 1;
   }
@@ -296,66 +241,7 @@
     gap: 6px;
     margin-left: auto;
   }
-  h3 {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-  }
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
   li {
-    display: grid;
     grid-template-columns: 16px 32px minmax(0, 1fr) auto minmax(200px, auto);
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
-  }
-  li + li {
-    border-top: 1px solid var(--border);
-  }
-  .name {
-    overflow-wrap: anywhere;
-  }
-  .name small {
-    display: block;
-    color: var(--muted);
-  }
-  .actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 10px;
-  }
-  .badge {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .badge.ok {
-    color: var(--ok);
-  }
-  .badge.warn {
-    color: var(--warn);
-  }
-  .job {
-    margin-top: 8px;
-    padding: 0 12px 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .job p {
-    margin: 4px 0;
-  }
-  pre {
-    max-height: 240px;
-    overflow: auto;
-    white-space: pre-wrap;
   }
 </style>
