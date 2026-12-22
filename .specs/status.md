@@ -107,11 +107,13 @@ Fase 6 (2026-12-22), revisão de UI/UX pedida pelo dono (13 itens e barra latera
 
 Instalador (2026-12-22):
 - `npm run tauri build` gera `PC-Config_0.1.0_x64-setup.exe` (NSIS, por usuário, 2 MB). `cargo test` cobre a cópia dos scripts. `npm audit` e `cargo audit` sem vulnerabilidade (3 avisos de crate sem manutenção, só de Linux).
-- **Instalar, abrir e desinstalar não foi testado.** No Windows Sandbox o Controle de Aplicativo bloqueou o instalador por não ser assinado. Na máquina do dono a proteção está desligada.
+- No Windows Sandbox o Controle de Aplicativo bloqueou o instalador por não ser assinado, e o `tools/installer_check.ps1` nunca rodou até o fim.
+- Na máquina do dono (Controle de Aplicativo desligado), com o instalador em modo silencioso: instalou, abriu, copiou os scripts para `~\pc-config`, listou os 56 apps, exportou, importou (somar, substituir, arquivo malicioso recusado), abriu as outras abas e desinstalou (ficaram `~\pc-config` e os logs). Reinstalado no fim.
+- Não testado: instalador com janela, SmartScreen (arquivo baixado da internet), instalar ou atualizar um app pelo app instalado.
 - Assinatura de código é condição para distribuir a quem tem a proteção ligada.
 - Cartão de progresso e recolher categorias: vistos no navegador com motor falso, não numa instalação real.
 
-Exportar e importar lista (2026-12-22): regras com `cargo test`; menu, diálogo e confirmação vistos no navegador com motor falso. Não testado no app real: gravar em Downloads e escolher o arquivo.
+Exportar e importar lista (2026-12-22): regras com `cargo test` e percorridas no app instalado. Não testado: escolher o arquivo pela janela do Windows (o teste entregou o arquivo ao campo por script).
 
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
@@ -133,7 +135,7 @@ Armadilhas do app:
 - `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 
 ## Pendências e próximos passos
-- Testar o instalador: num PC sem o Controle de Aplicativo Inteligente, ou assinado.
+- Rodar `-Passos instalador` numa máquina descartável que aceite o instalador (assinado, ou sem o Controle de Aplicativo).
 - Rodar `windows.ps1` numa máquina real.
 - Rodar `git.ps1` e `wsl.ps1` numa máquina real, separados, na primeira formatação.
 - Testar os apps da Store e o `bootstrap.ps1` via `irm | iex` com a URL pública.
