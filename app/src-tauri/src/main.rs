@@ -1,15 +1,30 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::io::{BufRead, BufReader};
+mod catalog;
+
+use std::io::{BufRead, BufReader, Read};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 
-use tauri::menu::{Menu, MenuItem};
+use serde_json::{json, Value};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// The running (or last) install/update. It lives here because the window may be closed to the
+/// tray while it runs.
+#[derive(Default)]
+struct Job(Mutex<JobState>);
+
+#[derive(Default)]
+struct JobState {
+    running: bool,
+    lines: Vec<String>,
+}
 
 fn repo_root() -> PathBuf {
     if cfg!(debug_assertions) {
@@ -45,52 +60,191 @@ fn engine(args: &[&str]) -> Command {
     command
 }
 
-#[tauri::command]
-async fn list_apps() -> Result<serde_json::Value, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let output = engine(&["list"]).output().map_err(|e| e.to_string())?;
-        if !output.status.success() {
-            return Err(String::from_utf8_lossy(&output.stderr).into_owned());
-        }
-        serde_json::from_slice(&output.stdout)
-            .map_err(|e| format!("{e}: {}", String::from_utf8_lossy(&output.stderr)))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+/// Runs a query action and returns its single JSON object. Blocking.
+fn run_json(args: &[&str]) -> Result<Value, String> {
+    let output = engine(args).output().map_err(|e| e.to_string())?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let value: Value =
+        serde_json::from_slice(&output.stdout).map_err(|e| format!("{e}: {stderr}"))?;
+    match value["error"].as_str() {
+        Some(error) => Err(error.to_string()),
+        None => Ok(value),
+    }
 }
 
-/// Elevation self-test: relays each engine line to the interface as an "engine" event.
-#[tauri::command]
-async fn probe(app: AppHandle, admin: bool) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let args: &[&str] = if admin {
-            &["probe", "-Admin"]
-        } else {
-            &["probe"]
-        };
-        let mut child = engine(args)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        let stdout = child.stdout.take().ok_or("no stdout")?;
-        let mut last = String::new();
-        for line in BufReader::new(stdout).lines() {
-            last = line.map_err(|e| e.to_string())?;
-            app.emit("engine", &last).map_err(|e| e.to_string())?;
-        }
-        let output = child.wait_with_output().map_err(|e| e.to_string())?;
-        if output.status.success() {
-            Ok(())
-        } else {
-            Err(format!(
-                "{last}\n{}",
-                String::from_utf8_lossy(&output.stderr)
+async fn blocking<T: Send + 'static>(
+    task: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// "manager:id" of every app of the list that has an update.
+fn updatable(list: &Value) -> Vec<String> {
+    list["categories"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|category| category["apps"].as_array())
+        .flatten()
+        .filter(|app| app["update"] == true)
+        .filter_map(|app| {
+            Some(format!(
+                "{}:{}",
+                app["manager"].as_str()?,
+                app["id"].as_str()?
             ))
+        })
+        .collect()
+}
+
+/// Reads the list and shows the number of updates on the tray. Blocking.
+fn refresh(app: &AppHandle) -> Result<Value, String> {
+    let list = run_json(&["list"])?;
+    if let Some(tray) = app.tray_by_id("main") {
+        let tooltip = match updatable(&list).len() {
+            0 => "PC-Config".to_string(),
+            1 => "PC-Config: 1 atualização".to_string(),
+            n => format!("PC-Config: {n} atualizações"),
+        };
+        let _ = tray.set_tooltip(Some(tooltip));
+    }
+    Ok(list)
+}
+
+fn push_line(app: &AppHandle, line: String) {
+    if let Ok(mut job) = app.state::<Job>().0.lock() {
+        job.lines.push(line);
+    }
+    // Only a ping: the window asks for the whole state, so nothing is lost if it just opened.
+    let _ = app.emit("job", ());
+}
+
+fn run_engine_job(app: &AppHandle, args: &[&str]) -> Result<(), String> {
+    let mut child = engine(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    for line in BufReader::new(child.stdout.take().ok_or("no stdout")?).lines() {
+        push_line(app, line.map_err(|e| e.to_string())?);
+    }
+    // ponytail: stderr is read after stdout; the engine folds tool errors into stdout, so it stays small.
+    let mut errors = String::new();
+    if let Some(mut stderr) = child.stderr.take() {
+        let _ = stderr.read_to_string(&mut errors);
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+/// Starts an install or update queue in the background. Only one at a time.
+fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Result<(), String> {
+    if !matches!(action, "install" | "update") {
+        return Err(format!("Ação desconhecida: {action}"));
+    }
+    if items.is_empty() || !items.iter().all(|item| catalog::valid_item(item)) {
+        return Err("Lista de pacotes inválida.".into());
+    }
+    {
+        let state = app.state::<Job>();
+        let mut job = state.0.lock().map_err(|e| e.to_string())?;
+        if job.running {
+            return Err("Já há uma operação em andamento.".into());
         }
-    })
-    .await
-    .map_err(|e| e.to_string())?
+        job.running = true;
+        job.lines.clear();
+    }
+    let _ = app.emit("job", ());
+    let app = app.clone();
+    let action = action.to_string();
+    std::thread::spawn(move || {
+        let joined = items.join(",");
+        let mut args = vec![action.as_str(), "-Items", joined.as_str()];
+        if admin {
+            args.push("-Admin");
+        }
+        if let Err(error) = run_engine_job(&app, &args) {
+            if !error.trim().is_empty() {
+                push_line(&app, json!({ "error": error }).to_string());
+            }
+        }
+        if let Ok(mut job) = app.state::<Job>().0.lock() {
+            job.running = false;
+        }
+        let _ = app.emit("job", ());
+        // With the window closed nobody else updates the tray count.
+        if app.get_webview_window("main").is_none() {
+            let _ = refresh(&app);
+        }
+    });
+    Ok(())
+}
+
+#[tauri::command]
+async fn list_apps(app: AppHandle) -> Result<Value, String> {
+    blocking(move || refresh(&app)).await
+}
+
+#[tauri::command]
+async fn search(source: String, query: String) -> Result<Value, String> {
+    if !["winget", "msstore", "choco", "npm", "pypi"].contains(&source.as_str())
+        || !catalog::valid_query(&query)
+    {
+        return Err("Busca inválida: use letras, números, espaço e . _ - + @ /".into());
+    }
+    blocking(move || run_json(&["search", "-Source", &source, "-Query", &query])).await
+}
+
+#[tauri::command]
+async fn icons() -> Result<Value, String> {
+    blocking(|| run_json(&["icons"])).await
+}
+
+/// The button in the interface is the user's consent to download the module.
+#[tauri::command]
+async fn install_module() -> Result<Value, String> {
+    blocking(|| run_json(&["module"])).await
+}
+
+#[tauri::command]
+fn start_job(
+    app: AppHandle,
+    action: String,
+    items: Vec<String>,
+    admin: bool,
+) -> Result<(), String> {
+    run_job(&app, &action, items, admin)
+}
+
+#[tauri::command]
+fn job_state(job: State<Job>) -> Result<Value, String> {
+    let job = job.0.lock().map_err(|e| e.to_string())?;
+    Ok(json!({ "running": job.running, "lines": job.lines }))
+}
+
+#[tauri::command]
+fn parse_command(text: String) -> Result<Value, String> {
+    let (manager, id) = catalog::parse_command(&text)?;
+    Ok(json!({ "manager": manager, "id": id }))
+}
+
+#[tauri::command]
+fn add_app(
+    category: String,
+    manager: String,
+    id: String,
+    name: Option<String>,
+) -> Result<(), String> {
+    let path = repo_root().join("apps.json");
+    let current = std::fs::read_to_string(&path).map_err(|e| format!("apps.json: {e}"))?;
+    let edited = catalog::add_entry(&current, &category, &manager, &id, name.as_deref())?;
+    std::fs::write(&path, edited).map_err(|e| format!("apps.json: {e}"))
 }
 
 /// Focuses the window, or builds it again if it was closed to the tray.
@@ -110,15 +264,49 @@ fn show_main(app: &AppHandle) {
     });
 }
 
+fn update_all(app: &AppHandle, admin: bool) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        show_main(&app);
+        let result = refresh(&app).and_then(|list| {
+            let items = updatable(&list);
+            if items.is_empty() {
+                return Ok(());
+            }
+            run_job(&app, "update", items, admin)
+        });
+        if let Err(error) = result {
+            eprintln!("update all: {error}");
+        }
+    });
+}
+
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Abrir", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-    let mut tray = TrayIconBuilder::new()
+    let item = |id: &str, text: &str| MenuItem::with_id(app, id, text, true, None::<&str>);
+    let menu = Menu::with_items(
+        app,
+        &[
+            &item("open", "Abrir")?,
+            &item("check", "Verificar atualizações")?,
+            &item("update", "Atualizar tudo")?,
+            &item("update-admin", "Atualizar tudo como administrador")?,
+            &PredefinedMenuItem::separator(app)?,
+            &item("quit", "Sair")?,
+        ],
+    )?;
+    let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("PC-Config")
-        .menu(&Menu::with_items(app, &[&open, &quit])?)
+        .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
+            "check" => {
+                show_main(app);
+                // An open window reloads; a new one loads by itself.
+                let _ = app.emit("reload", ());
+            }
+            "update" => update_all(app, false),
+            "update-admin" => update_all(app, true),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -145,8 +333,18 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main(app)
         }))
+        .manage(Job::default())
         .setup(|app| Ok(build_tray(app)?))
-        .invoke_handler(tauri::generate_handler![list_apps, probe])
+        .invoke_handler(tauri::generate_handler![
+            list_apps,
+            search,
+            icons,
+            install_module,
+            start_job,
+            job_state,
+            parse_command,
+            add_app
+        ])
         .build(tauri::generate_context!())
         .expect("failed to start")
         .run(|_app, event| {
