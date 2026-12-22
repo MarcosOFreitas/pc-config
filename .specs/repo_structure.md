@@ -8,7 +8,7 @@ PC-Config/
 ├── app/                    # app desktop
 │   ├── src/                # interface Svelte + TypeScript
 │   └── src-tauri/          # Rust: bandeja, janela, chamada do motor
-├── themes/, vscode/, windhawk/   # dados exportados ou usados pelos scripts
+├── themes/, vscode/, windhawk/   # dados exportados ou usados pelos scripts (temas do prompt e esquemas de cores)
 ├── tools/                  # checagens e testes que uma pessoa roda
 ├── .specs/                 # regras curtas para o agente
 └── docs/                   # explicação para humanos

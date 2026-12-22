@@ -33,7 +33,14 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | Windows Terminal mantém tamanho da fonte e nomes acentuados | `shell.ps1` antigo trocava o objeto `font` e lia como ANSI no 5.1 |
 | `profile.ps1` aplica as preferências (só com pwsh) | Arquivo salvo e ignorado |
 | `install.ps1` pula `opcional` | Quatro terminais instalados em todo PC novo |
-| `engine.ps1` recusa fonte e extensão fora da lista, valida o que vem da entrada padrão | Instalar ou gravar o que a tela não oferece |
+| `engine.ps1` recusa fonte fora da lista e id de extensão ou busca com caractere de shell, valida o que vem da entrada padrão | Instalar ou gravar o que a tela não oferece |
+| Fonte Nerd com nome curto (`NF`) é listada; códigos de terminal não vão para o log; `sandbox.ps1` usa `--source winget` | Fonte instalada que o app não enxerga |
+| Presets só citam ids existentes; `seguro` e `recomendado` cumprem o que prometem | Preset que arrisca o que diz não arriscar |
+| Ponto de restauração pulado pelo Windows não é reportado como criado | Falsa proteção |
+| Escolhas da Personalização: só valor listado, mod ausente não é escrito, auto-ocultar sobrevive ao reinício do Explorer | Opção perdida ou gravada onde não vale |
+| Esquema de cores e tamanho vão para o `settings.json` sem perder o resto da fonte; tema inválido é recusado | Prévia que grava ou executa o que não devia |
+| `app/tests/ansi.test.ts` (`npm test`): cores do prompt na prévia | Prévia ilegível |
+| `cargo test`: o `apps.json` é regravado byte a byte e as operações de categoria | Edição que estraga a lista |
 | `vscode-diff` aponta chave e `vscode-apply` guarda `.bak` (`APPDATA` temporário) | Segredo no repo público; configuração perdida |
 | Aplicar, detectar e desfazer em chaves de teste | Desfazer que não restaura o valor anterior |
 | Desfazer o que não está aplicado nem salvo não faz nada | Padrão do Windows por cima da escolha do usuário |

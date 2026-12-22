@@ -57,8 +57,8 @@ Cortados e por quê:
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
 
 ## App desktop (decidido em 2026-12-22)
-- Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
-- Fases 0 a 3 feitas: abas Aplicativos, Otimização e Programação.
+- Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização, Personalização, Programação e Ajustes: `docs/roadmap.md` e `docs/adr/`.
+- Fases 0 a 4 feitas. A 4 são ajustes pedidos pelo dono: categorias próprias, presets e ponto de restauração, Personalização, Ajustes, prévia do terminal e extensões mais baixadas.
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
 
 Provado na fase 1 (2026-12-22, modo dev):
@@ -87,7 +87,20 @@ Provado na fase 3 (2026-12-22):
 - Sandbox (`shell,vscode,programacao`): `shell.ps1` sem erro, opcionais fora da instalação, fonte instalada pela fila. Achou a fonte "NF" não listada e o `-InstalarAntes` sem `--source` (corrigidos, com teste; sem nova rodada ainda). Por isso VS Code, extensão e preferências não foram provados no Sandbox.
 - No Sandbox, o Controle de Aplicativo bloqueia o `zoxide` do winget e o pacote `wget` do choco falha.
 
+Provado na fase 4 (2026-12-22):
+- App em modo dev, só olhando: cinco abas, tema claro com texto grande, categoria criada e excluída (o `apps.json` voltou igual), preset marcando itens, prévia trocando esquema e tamanho, lista do Marketplace.
+- Sandbox (`shell,vscode,programacao,personalizacao`, build 26300): barra em cima, alinhamento, busca, segundos e ícone da área de trabalho conferidos por captura de tela; auto-ocultar sobrevive ao reinício do Explorer; 20 de 20 extensões; fonte `NF` listada; prompt e Marketplace respondem.
+- Salvar fonte, tamanho e esquema: só na máquina do dono, sobre cópias dos arquivos. No Sandbox o Windows Terminal nunca é aberto, então não há `settings.json`.
+- Não testado: salvar pela tela com prévia nova, ponto de restauração real (UAC), ícones de sistema pelo mod do Windhawk (não instalado), ícones de bandeja e barra em outros monitores, instalar extensão pela lista, menus por teclado e leitor de tela.
+- No Sandbox, salvar preferências do terminal falhava por causa do `{}` abaixo; corrigido com teste e provado em nova rodada (`shell,programacao`): o alias salvo responde num `pwsh` novo.
+- Visto no Sandbox: o Controle de Aplicativo bloqueia o `zoxide.exe` e o `profile.ps1` mostra o erro ao abrir. Não visto em máquina real.
+
 Armadilhas do app:
+- PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
+- `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.
+- Matar o `explorer.exe` perde a troca de auto-ocultar.
+- `settings.svelte.ts` e `Settings.svelte` colidem no Windows (maiúsculas).
+- Script de teste que dirige a interface precisa escolher o elemento pela aba certa: um seletor genérico desligou o auto-ocultar da máquina do dono (religado em seguida).
 - `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
 - Criar janela dentro de handler de evento trava no Windows: criar em outra thread.
@@ -100,6 +113,8 @@ Armadilhas do app:
 - Rodar uma rodada curta do Sandbox: `-Passos install,vscode -Categoria Midia -InstalarAntes Microsoft.VisualStudioCode`.
 - TODOs no código (`git grep "# TODO"`): elevação com a senha de outra conta grava `HKCU` nela (`engine.ps1`); `--preview` do uv; Store pode exigir conta; o `shell.ps1` reescreve o `settings.json` do Windows Terminal e perde comentários; `vscode.ps1` não desinstala extensões removidas da lista; `windhawk.ps1` ignora subchaves aninhadas de `Settings`.
 - Ideias: instalação automática dos mods do Windhawk (hoje impossível sem a interface).
+- Aba Personalização: o mod `taskbar-tray-system-icon-tweaks` foi descartado antes por conflitar com o `mac-island-dock`. Sem ele, os ícones de sistema ficam desabilitados; o dono decide.
+- Aplicativos ainda lista só o que está no `apps.json`; ver tudo que está instalado (como o UniGetUI) e desinstalar não foram pedidos.
 
 ## Como retomar
 ```powershell

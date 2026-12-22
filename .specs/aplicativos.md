@@ -8,6 +8,9 @@ Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app
 3. Estado e atualizações do winget vêm do módulo `Microsoft.WinGet.Client` (objetos). Não interpretar a tabela do `winget.exe`: é traduzida e truncada.
 4. Se o módulo faltar, pedir confirmação antes de instalar.
 
+6. O usuário cria e exclui categorias, move apps entre elas e tira apps da lista (nada é desinstalado). Tudo vai para o `apps.json`, então `install.ps1` também instala as categorias criadas. `Terminal` não pode ser excluída (`shell.ps1`).
+7. Com uma categoria aberta, as ações em lote valem só para ela e a busca adiciona nela.
+
 ## Buscar
 1. Uma barra de busca: o usuário digita o nome e vê, por origem, nome, ID, versão e se já está instalado.
 2. Origens: winget e Microsoft Store (`Find-WinGetPackage`), Chocolatey (`choco search -r`), npm (API de busca do registry). PyPI (uv) só por nome exato: não há API de busca.
@@ -19,7 +22,7 @@ Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app
 1. Duas formas: colar o comando (`winget install ...`, `choco install ...`, `npm install -g ...`, `uv tool install ...`) ou escolher um resultado da busca.
 2. O comando colado segue `.specs/security.md` regras 4 e 5.
 3. O usuário escolhe a categoria e confirma. O app grava no `apps.json` e avisa que o arquivo é público.
-4. Ao gravar, manter a ordem e uma entrada por linha, para o diff ficar pequeno.
+4. Toda escrita passa por `catalog.rs`, que regrava o arquivo no mesmo formato (uma entrada por linha, ordem mantida).
 5. Entrada repetida não é gravada.
 
 ## Instalar e atualizar

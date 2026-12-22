@@ -17,9 +17,10 @@ Fonte única da lista de apps (o `install.ps1` lê só este arquivo). Não dupli
 
 `nome` é opcional e só aparece nas mensagens e no app. Ordem de tentativa por entrada: uv > npm > winget > choco.
 
-O app grava no arquivo ao adicionar: manter uma entrada por linha e o `]` de cada categoria em linha própria.
+O app grava no arquivo (adicionar, mover, tirar, categorias): ele regrava tudo com uma entrada por linha e o `]` de cada categoria em linha própria. Comentários e linhas em branco não são suportados.
 
 ## Categorias
+O usuário pode criar outras pelo app (nome de até 30 letras, números, espaço e `- _ & +`, sem repetir só mudando maiúsculas). As do repo:
 `Navegador`, `Dev`, `Linguagens`, `Terminal`, `Utilitarios`, `Seguranca`, `Comunicacao`, `Midia`, `Python`.
 - `Terminal` é a que o `shell.ps1` instala (`-Categoria Terminal`).
 - `Python` está **vazia de propósito**: é onde entram ferramentas `{ "uv": "..." }`. O Python em si fica em `Linguagens`.

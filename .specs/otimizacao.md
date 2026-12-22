@@ -11,9 +11,13 @@ Gatilho: ao alterar debloat, energia, desempenho ou preferências do Windows.
 7. Registro passa por `lib.ps1` (`Set-Reg`, `Get-RegValue`). Valor bloqueado (UCPD) aparece como "bloqueado pelo Windows".
 8. Manter as travas do Python (`PIP_REQUIRE_VIRTUALENV`, `UV_PYTHON_PREFERENCE`).
 9. Windhawk: só restaurar e exportar configurações (não há comando de instalação).
+10. Preset só marca os itens; quem aplica é o usuário. `seguro`: risco baixo e tudo com desfazer. `recomendado`: risco baixo e inclui o `seguro`. O `tests.ps1` cobra isso.
+11. Há um botão de ponto de restauração. O Windows cria um por 24 h e ignora o resto só com aviso: a resposta vem da lista de pontos (`New-RestorePoint`), nunca do comando.
 
 ## Formato do `tweaks.json`
-Cada item tem `id` (`a-z0-9-`), `category`, `title`, `description`, `risk` (`baixo` ou `medio`), `scripts` (`debloat`, `windows`), `restart` opcional e ao menos um efeito:
+Três listas: `tweaks`, `presets` (`id`, `title`, `description`, `tweaks` com ids) e `settings` (ver `.specs/personalizacao.md`).
+
+Cada item de `tweaks` tem `id` (`a-z0-9-`), `category`, `title`, `description`, `risk` (`baixo` ou `medio`), `scripts` (`debloat`, `windows`), `restart` opcional e ao menos um efeito:
 
 | Campo | Efeito | Desfazer |
 |---|---|---|

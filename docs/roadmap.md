@@ -11,6 +11,8 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 
 **Fase 3, aba Programação** (2026-12-22). Terminal (tema, histórico, autocomplete, aliases, fonte, shell, outros terminais) e VS Code (extensões, settings). Regras em `.specs/programacao.md`.
 
+**Fase 4, ajustes pedidos pelo dono** (2026-12-22). Categorias próprias, presets e ponto de restauração, aba Personalização (`.specs/personalizacao.md`), aba Ajustes, prévia do terminal, extensões mais baixadas.
+
 ## Agora
 **Distribuição:** instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
 
@@ -23,5 +25,6 @@ timeline
     Fase 1 : Aplicativos e bandeja
     Fase 2 : Otimização
     Fase 3 : Programação
+    Fase 4 : Personalização e ajustes
     Depois : instalador
 ```
