@@ -26,6 +26,18 @@
   let savedTheme = $state('')
   const themes = ['atomic', 'jandedobbeleer', 'paradox', 'powerlevel10k_rainbow', 'catppuccin_mocha']
 
+  // What the form holds, and what was last read or saved: the bar shows when they differ.
+  const current = $derived(JSON.stringify({ prefs, font, profile, defaultTerminal, scheme, fontSize }))
+  let saved = $state('')
+  const dirty = $derived(!!saved && current !== saved)
+
+  function discard() {
+    const was = JSON.parse(saved)
+    ;({ prefs, font, profile, defaultTerminal, scheme, fontSize } = was)
+    error = ''
+    loadPrompt()
+  }
+
   const shownScheme = $derived(
     info?.schemes.find((s) => s.name === scheme) ?? info?.schemes.find((s) => s.name === 'Campbell'),
   )
@@ -58,6 +70,8 @@
   }
   async function load() {
     error = ''
+    // Reading again (a font was installed) must not hide edits that are still unsaved.
+    const clean = !saved || current === saved
     try {
       info = await invoke<TerminalState>('terminal_state')
       savedTheme = info.prefs.theme
@@ -71,6 +85,7 @@
       font ||= info.wt?.font ?? ''
       profile ||= info.wt?.profile ?? ''
       defaultTerminal = info.defaultTerminal
+      if (clean) saved = current
     } catch (e) {
       error = String(e)
     }
@@ -97,6 +112,7 @@
       // "Campbell" is what Windows Terminal uses when nothing is written: do not write it then.
       const chosen = info?.wt && !info.wt.scheme && scheme === 'Campbell' ? '' : scheme
       await invoke('terminal_save', { settings: { prefs, font, profile, defaultTerminal, scheme: chosen, fontSize } })
+      saved = current
       message = 'Salvo. Abra um terminal novo para valer.'
       await load()
     } catch (e) {
@@ -140,11 +156,13 @@
     </p>
   {/if}
 
-  <form onsubmit={save}>
-    <section class="card">
+  <form id="terminal-form" onsubmit={save}>
+    <section class="card look">
       <h3>Aparência e prévia</h3>
       {#if shownScheme}
-        <TerminalPreview scheme={shownScheme} {font} size={fontSize || 12} {prompt} prediction={prefs.prediction} />
+        <div class="preview">
+          <TerminalPreview scheme={shownScheme} {font} size={fontSize || 12} {prompt} prediction={prefs.prediction} />
+        </div>
       {/if}
       {#if drawing}<p class="muted" role="status">Desenhando o prompt…</p>{/if}
       {#if promptError}<p class="error">Prompt não desenhado: {promptError}</p>{/if}
@@ -261,11 +279,6 @@
         </select>
       </label>
     </section>
-
-    <div class="row save">
-      <button class="primary" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
-      {#if message}<span role="status">{message}</span>{/if}
-    </div>
   </form>
 
   <FontInstaller fonts={info.fonts} scheme={shownScheme} {busy} oninstall={(name) => run('font', [name])} />
@@ -287,6 +300,17 @@
       {/each}
     </ul>
   </section>
+
+  {#if dirty || message || saving}
+    <div class="savebar" role="region" aria-label="Salvar preferências do terminal">
+      <span role="status">{dirty ? 'Alterações não salvas' : message}</span>
+      {#if dirty && error}<span class="error">{error}</span>{/if}
+      {#if dirty}
+        <button class="quiet" type="button" onclick={discard} disabled={saving}>Descartar</button>
+        <button class="primary" form="terminal-form" disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
+      {/if}
+    </div>
+  {/if}
 {/if}
 
 <style>
@@ -316,8 +340,38 @@
     color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .save {
+  /* A flex column, not a grid: a grid item cannot stick beyond its own row. */
+  .look {
+    display: flex;
+    flex-direction: column;
+  }
+  /* The preview stays in sight while the choices below it change. */
+  @media (min-height: 640px) {
+    .preview {
+      position: sticky;
+      top: 62px;
+      z-index: 1;
+      padding-bottom: 4px;
+      background: var(--surface);
+    }
+  }
+  .savebar {
+    position: sticky;
+    bottom: 12px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin-top: 12px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  }
+  .savebar span:first-child {
+    margin-right: auto;
   }
   ul.items li {
     grid-template-columns: minmax(0, 1fr) auto;
