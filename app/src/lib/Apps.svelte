@@ -71,7 +71,8 @@
   const inView = $derived(shown.flatMap((c) => c.apps))
   const listed = $derived(new Set(apps.map(key)))
   const updates = $derived(inCategory.flatMap((c) => c.apps).filter((a) => a.update))
-  const missing = $derived(inCategory.flatMap((c) => c.apps).filter((a) => a.installed === false))
+  // Optional apps (the other terminals) only come in when their category is the one open.
+  const missing = $derived(inCategory.flatMap((c) => c.apps).filter((a) => a.installed === false && (view || !a.optional)))
   // What is ticked and visible: nothing hidden by a filter is ever acted on.
   const picked = $derived(inView.filter((a) => selected.includes(key(a))))
   const toUpdate = $derived(picked.filter((a) => a.update))
@@ -115,6 +116,66 @@
       problem = String(e)
     }
   }
+
+  // Taking the list to another machine: a copy of apps.json goes out and comes back in.
+  async function exportList() {
+    error = ''
+    try {
+      done = `Lista salva em ${await invoke<string>('export_apps')}`
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  let listMenu: HTMLDivElement
+  function fromMenu(action: () => void) {
+    listMenu.hidePopover()
+    action()
+  }
+
+  let picker: HTMLInputElement
+  let importer: HTMLDialogElement
+  let incoming = $state({ text: '', file: '', total: 0, added: 0, removed: 0 })
+
+  async function pickFile() {
+    const file = picker.files?.[0]
+    picker.value = '' // the same file can be picked again
+    if (!file) return
+    error = ''
+    done = ''
+    try {
+      if (file.size > 200_000) throw 'Arquivo grande demais para uma lista de apps.'
+      const text = await file.text()
+      const changes = await invoke<{ total: number; added: number; removed: number }>('preview_import', { text })
+      if (!changes.added && !changes.removed) done = `${file.name} tem os mesmos apps da sua lista.`
+      else {
+        incoming = { text, file: file.name, ...changes }
+        importer.showModal()
+      }
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  async function importList(replace: boolean) {
+    importer.close()
+    try {
+      await invoke('import_apps', { text: incoming.text, replace })
+      nav.view = ''
+      await load()
+      done = 'Lista importada. A anterior ficou em apps.json.bak.'
+    } catch (e) {
+      error = String(e)
+    }
+  }
+
+  const installMissing = () =>
+    ask({
+      title: `Instalar ${missing.length} apps?`,
+      text: missing.map((a) => a.name).join(', '),
+      label: 'Instalar',
+      confirm: () => run('install', missing.map(key)),
+    })
 
   // The file changed: mirror it here instead of reading the whole machine again.
   const newCategory = () =>
@@ -282,6 +343,13 @@
     <button onclick={load} disabled={loading} title="Recarregar">
       <Icon name="refresh" /><span class="wide-only">{loading ? 'Lendo…' : 'Recarregar'}</span>
     </button>
+    <button popovertarget="list-menu" style="anchor-name: --list-menu" disabled={!list} aria-label="Importar ou exportar a lista" title="Importar ou exportar a lista">
+      <Icon name="more" />
+    </button>
+    <div id="list-menu" bind:this={listMenu} popover class="menu" style="position-anchor: --list-menu">
+      <button onclick={() => fromMenu(exportList)}>Exportar lista</button>
+      <button onclick={() => fromMenu(() => picker.click())} disabled={loading || job.running}>Importar lista…</button>
+    </div>
   </div>
   <form class="row" role="search" onsubmit={search}>
     <input type="search" bind:value={query} aria-label="Buscar aplicativo" placeholder="Buscar em winget, Store, Chocolatey, npm e PyPI" />
@@ -322,11 +390,9 @@
     <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
       <Icon name="update" />{view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
     </button>
-    {#if view}
-      <button onclick={() => run('install', missing.map(key))} disabled={job.running || !missing.length}>
-        <Icon name="download" />Instalar os que faltam ({missing.length})
-      </button>
-    {/if}
+    <button onclick={installMissing} disabled={job.running || !missing.length}>
+      <Icon name="download" />Instalar os que faltam ({missing.length})
+    </button>
     {@render asAdmin()}
     <span class="spacer"></span>
     {#if view && view !== 'Terminal'}
@@ -461,6 +527,21 @@
 />
 
 <AddDialog bind:this={dialog} categories={names} onadded={load} />
+
+<input type="file" accept=".json" bind:this={picker} onchange={pickFile} hidden />
+
+<dialog bind:this={importer} aria-labelledby="import-title">
+  <h3 id="import-title">Importar {incoming.file}</h3>
+  <p>O arquivo tem {incoming.total} apps, {incoming.added} que não estão na sua lista. Nada é instalado agora.</p>
+  {#if incoming.removed}
+    <p>Substituir tira da lista {incoming.removed} que o arquivo não tem.</p>
+  {/if}
+  <menu>
+    <button type="button" onclick={() => importer.close()}>Cancelar</button>
+    <button type="button" onclick={() => importList(true)}>Substituir a minha</button>
+    <button type="button" class="primary" onclick={() => importList(false)} disabled={!incoming.added}>Somar à minha</button>
+  </menu>
+</dialog>
 
 <dialog bind:this={question} aria-labelledby="ask-title">
   <form onsubmit={confirm}>

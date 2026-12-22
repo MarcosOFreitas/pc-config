@@ -327,14 +327,17 @@ pub fn move_entry(
     Ok(save(&apps, json))
 }
 
-pub fn add_category(json: &str, name: &str) -> Result<String, String> {
-    let valid = name.trim() == name
+fn valid_category(name: &str) -> bool {
+    name.trim() == name
         && name.starts_with(char::is_alphanumeric)
         && name.chars().count() <= 30
         && name
             .chars()
-            .all(|c| c.is_alphanumeric() || " -_&+".contains(c));
-    if !valid {
+            .all(|c| c.is_alphanumeric() || " -_&+".contains(c))
+}
+
+pub fn add_category(json: &str, name: &str) -> Result<String, String> {
+    if !valid_category(name) {
         return Err("Nome de categoria: até 30 letras, números, espaço e - _ & +.".into());
     }
     let mut apps = load(json)?;
@@ -355,6 +358,109 @@ pub fn remove_category(json: &str, name: &str) -> Result<String, String> {
     entries(&mut apps, name)?;
     apps.retain(|category, _| category != name);
     Ok(save(&apps, json))
+}
+
+/// An imported file comes from anywhere and its ids become arguments of native tools: every
+/// part of it is checked, and one bad entry refuses the whole file.
+fn load_imported(json: &str) -> Result<Apps, String> {
+    if json.len() > 200_000 {
+        return Err("Arquivo grande demais para uma lista de apps.".into());
+    }
+    let apps = load(json.trim_start_matches('\u{feff}'))
+        .map_err(|_| "O arquivo não é uma lista de apps do PC-Config.".to_string())?;
+    let mut names = Vec::new();
+    for (name, category) in &apps {
+        let lower = name.to_lowercase();
+        if !valid_category(name) || names.contains(&lower) {
+            return Err(format!("Categoria inválida no arquivo: {name:?}"));
+        }
+        names.push(lower);
+        for entry in category.as_array().into_iter().flatten() {
+            let fields = entry.as_object();
+            let ok = fields.is_some_and(|fields| {
+                !managed(entry).is_empty()
+                    && fields.iter().all(|(key, value)| match key.as_str() {
+                        "nome" => value.as_str().is_some_and(|text| {
+                            text.chars().count() <= 80 && !text.chars().any(char::is_control)
+                        }),
+                        "opcional" => value.is_boolean(),
+                        manager => {
+                            MANAGERS.contains(&manager)
+                                && value.as_str().is_some_and(|id| valid_id(manager, id))
+                        }
+                    })
+            });
+            if !ok {
+                return Err(format!("Entrada inválida em {name}: {entry}"));
+            }
+        }
+    }
+    Ok(apps)
+}
+
+/// The packages an entry names, comparable across lists.
+fn managed(entry: &Value) -> Vec<String> {
+    MANAGERS
+        .iter()
+        .filter_map(|m| {
+            entry[*m]
+                .as_str()
+                .map(|id| format!("{m}:{}", id.to_lowercase()))
+        })
+        .collect()
+}
+
+fn all_managed(apps: &Apps) -> Vec<String> {
+    apps.values()
+        .filter_map(Value::as_array)
+        .flatten()
+        .flat_map(managed)
+        .collect()
+}
+
+fn missing_from(apps: &Apps, other: &Apps) -> usize {
+    let known = all_managed(other);
+    apps.values()
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter(|entry| !managed(entry).iter().any(|id| known.contains(id)))
+        .count()
+}
+
+/// What importing would do: apps in the file, new ones, and ones only the current list has.
+pub fn compare_lists(current: &str, incoming: &str) -> Result<(usize, usize, usize), String> {
+    let (old, new) = (load(current)?, load_imported(incoming)?);
+    let total = new.values().filter_map(Value::as_array).map(Vec::len).sum();
+    Ok((total, missing_from(&new, &old), missing_from(&old, &new)))
+}
+
+/// apps.json after importing a list: added to the current one, or in its place.
+pub fn import_list(current: &str, incoming: &str, replace: bool) -> Result<String, String> {
+    let new = load_imported(incoming)?;
+    let mut apps = if replace { Apps::new() } else { load(current)? };
+    let mut known = all_managed(&apps);
+    for (name, category) in new {
+        // PowerShell refuses keys that differ only in case.
+        let name = apps
+            .keys()
+            .find(|k| k.to_lowercase() == name.to_lowercase())
+            .cloned()
+            .unwrap_or(name);
+        let target = apps.entry(name).or_insert_with(|| Value::Array(Vec::new()));
+        for entry in category.as_array().into_iter().flatten() {
+            let ids = managed(entry);
+            if !ids.iter().any(|id| known.contains(id)) {
+                known.extend(ids);
+                if let Some(list) = target.as_array_mut() {
+                    list.push(entry.clone());
+                }
+            }
+        }
+    }
+    if !apps.contains_key(PROTECTED_CATEGORY) {
+        apps.insert(PROTECTED_CATEGORY.into(), Value::Array(Vec::new()));
+    }
+    Ok(save(&apps, current))
 }
 
 #[cfg(test)]
@@ -499,6 +605,52 @@ mod tests {
     fn writes_the_real_apps_json_byte_for_byte() {
         let real = include_str!("../../../apps.json");
         assert_eq!(save(&load(real).unwrap(), real), real);
+    }
+
+    const MINE: &str =
+        "{\n  \"Terminal\": [\n    { \"winget\": \"Git.Git\", \"choco\": \"git\" }\n  ]\n}\n";
+    const THEIRS: &str = "\u{feff}{ \"terminal\": [ { \"choco\": \"GIT\" }, { \"winget\": \"Neovim.Neovim\", \"nome\": \"Neovim\" } ], \"Jogos\": [ { \"npm\": \"@a/b\", \"opcional\": true } ] }";
+
+    #[test]
+    fn importing_adds_only_what_is_new() {
+        assert_eq!(compare_lists(MINE, THEIRS).unwrap(), (3, 2, 0));
+        let merged = import_list(MINE, THEIRS, false).unwrap();
+        assert!(merged.contains("Git.Git") && !merged.contains("GIT"));
+        assert!(merged.contains("Neovim.Neovim") && merged.contains("\"Jogos\""));
+        assert!(!merged.contains("\"terminal\""));
+        assert_eq!(import_list(&merged, THEIRS, false).unwrap(), merged);
+    }
+
+    #[test]
+    fn replacing_keeps_the_category_the_shell_needs() {
+        let replaced = import_list(MINE, "{ \"Jogos\": [] }", true).unwrap();
+        assert!(!replaced.contains("Git.Git"));
+        assert!(replaced.contains("\"Terminal\""));
+        assert_eq!(compare_lists(MINE, "{ \"Jogos\": [] }").unwrap(), (0, 0, 1));
+    }
+
+    #[test]
+    fn exporting_and_importing_the_real_list_changes_nothing() {
+        let real = include_str!("../../../apps.json");
+        assert_eq!(import_list(real, real, false).unwrap(), real);
+        assert_eq!(import_list(real, real, true).unwrap(), real);
+    }
+
+    #[test]
+    fn refuses_a_file_with_anything_unsafe() {
+        for bad in [
+            "not json",
+            "[]",
+            r#"{ "A": [ { "winget": "x; calc" } ] }"#,
+            r#"{ "A": [ { "winget": "--source" } ] }"#,
+            r#"{ "A": [ { "winget": "A.B", "run": "calc" } ] }"#,
+            r#"{ "A": [ { "nome": "no package" } ] }"#,
+            r#"{ "A": [ { "winget": 1 } ] }"#,
+            r#"{ "../x": [] }"#,
+            r#"{ "A": [], "a": [] }"#,
+        ] {
+            assert!(import_list(MINE, bad, false).is_err(), "{bad}");
+        }
     }
 
     #[test]

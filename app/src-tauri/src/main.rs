@@ -356,7 +356,9 @@ fn start_job(
 #[tauri::command]
 fn job_state(job: State<Job>) -> Result<Value, String> {
     let job = job.0.lock().map_err(|e| e.to_string())?;
-    Ok(json!({ "running": job.running, "action": job.action, "total": job.total, "lines": job.lines }))
+    Ok(
+        json!({ "running": job.running, "action": job.action, "total": job.total, "lines": job.lines }),
+    )
 }
 
 #[tauri::command]
@@ -400,6 +402,39 @@ fn add_category(name: String) -> Result<(), String> {
 #[tauri::command]
 fn remove_category(name: String) -> Result<(), String> {
     edit_apps(|json| catalog::remove_category(json, &name))
+}
+
+/// Saves a copy of the list in Downloads, without replacing an earlier one.
+#[tauri::command]
+fn export_apps(app: AppHandle) -> Result<String, String> {
+    let list =
+        std::fs::read(repo_root().join("apps.json")).map_err(|e| format!("apps.json: {e}"))?;
+    let folder = app.path().download_dir().map_err(|e| e.to_string())?;
+    let mut file = folder.join("pc-config-apps.json");
+    for n in 2.. {
+        if !file.exists() {
+            break;
+        }
+        file = folder.join(format!("pc-config-apps ({n}).json"));
+    }
+    std::fs::write(&file, list).map_err(|e| e.to_string())?;
+    Ok(file.display().to_string())
+}
+
+/// Checks a list file before anything changes.
+#[tauri::command]
+fn preview_import(text: String) -> Result<Value, String> {
+    let current = std::fs::read_to_string(repo_root().join("apps.json"))
+        .map_err(|e| format!("apps.json: {e}"))?;
+    let (total, added, removed) = catalog::compare_lists(&current, &text)?;
+    Ok(json!({ "total": total, "added": added, "removed": removed }))
+}
+
+#[tauri::command]
+fn import_apps(text: String, replace: bool) -> Result<(), String> {
+    let path = repo_root().join("apps.json");
+    std::fs::copy(&path, path.with_extension("json.bak")).map_err(|e| format!("apps.json: {e}"))?;
+    edit_apps(|json| catalog::import_list(json, &text, replace))
 }
 
 /// Focuses the window, or builds it again if it was closed to the tray.
@@ -522,6 +557,9 @@ fn main() {
             start_job,
             job_state,
             parse_command,
+            export_apps,
+            preview_import,
+            import_apps,
             add_app,
             remove_app,
             move_app,

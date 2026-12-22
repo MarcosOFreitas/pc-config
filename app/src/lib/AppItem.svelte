@@ -99,10 +99,6 @@
 </li>
 
 <style>
-  /* Three short dots: heavier than the other icons so they read. */
-  [popovertarget] :global(svg) {
-    stroke-width: 3;
-  }
   li.picked {
     background: var(--surface-2);
   }
@@ -120,39 +116,5 @@
   }
   .actions {
     grid-area: actions;
-  }
-  .menu {
-    position: fixed;
-    inset: auto;
-    margin: 4px 0 0;
-    top: anchor(bottom);
-    right: anchor(right);
-    position-try-fallbacks: flip-block;
-    min-width: 220px;
-    padding: 6px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
-  }
-  .menu:popover-open {
-    display: grid;
-    gap: 2px;
-  }
-  .menu button {
-    justify-content: flex-start;
-    background: none;
-    border-color: transparent;
-  }
-  .menu button:hover:enabled {
-    background: var(--surface-2);
-  }
-  .menu label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 14px;
   }
 </style>
