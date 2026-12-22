@@ -2,10 +2,13 @@
   import { invoke } from '@tauri-apps/api/core'
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
+  import Segmented from './Segmented.svelte'
   import type { Extension, VsCodeFile, VsCodeState } from './types'
 
   let { busy, finished }: { busy: boolean; finished: number } = $props()
 
+  // Three separate jobs: stacked, the last one was five screens down.
+  let view = $state<'repo' | 'search' | 'config'>('repo')
   let info = $state<VsCodeState | null>(null)
   // null until asked: apply and export only appear after the differences were shown.
   let files = $state<VsCodeFile[] | null>(null)
@@ -92,10 +95,28 @@
 
 <!-- No confirmation: installing again brings it back. -->
 {#snippet remove(id: string)}
-  <button onclick={() => run('extensions-remove', [id])} disabled={busy} aria-label={`Desinstalar ${id}`}>
-    <Icon name="trash" />Desinstalar
+  <button
+    class="small quiet remove"
+    onclick={() => run('extensions-remove', [id])}
+    disabled={busy}
+    title="Desinstalar"
+    aria-label={`Desinstalar ${id}`}
+  >
+    <Icon name="trash" />
   </button>
 {/snippet}
+
+<Segmented
+  name="vscode-view"
+  label="Seção"
+  value={view}
+  options={[
+    { value: 'repo', label: 'Do repositório' },
+    { value: 'search', label: 'Buscar extensões' },
+    { value: 'config', label: 'Configurações' },
+  ]}
+  onchange={(next) => (view = next)}
+/>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -104,7 +125,7 @@
 {:else if !info.code}
   <p class="error">VS Code não encontrado: instale pela aba Aplicativos.</p>
 {:else}
-  <section>
+  <section hidden={view !== 'repo'}>
     <div class="row">
       <h3>Extensões do repositório</h3>
       <button onclick={() => install(missing)} disabled={busy || !missing.length}>Instalar as que faltam ({missing.length})</button>
@@ -115,10 +136,10 @@
           <span class="name">{extension.id}</span>
           <span class="actions">
             {#if extension.installed}
-              <span class="badge ok">Instalada</span>
+              <span class="sr-only">Instalada</span>
               {@render remove(extension.id)}
             {:else}
-              <button onclick={() => install([extension.id])} disabled={busy}>Instalar</button>
+              <button class="small" onclick={() => install([extension.id])} disabled={busy}>Instalar</button>
             {/if}
           </span>
         </li>
@@ -139,7 +160,7 @@
     {/if}
   </section>
 
-  <section>
+  <section hidden={view !== 'config'}>
     <div class="row">
       <h3>settings.json e keybindings.json</h3>
       <button onclick={compare} disabled={working}>Ver diferenças</button>
@@ -170,7 +191,7 @@
   </section>
 {/if}
 
-<section>
+<section hidden={view !== 'search'}>
   <h3>{searched ? `Resultado para "${searched}"` : 'Extensões mais baixadas'}</h3>
   <form
     class="row"
