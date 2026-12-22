@@ -2,6 +2,7 @@
 .SYNOPSIS
   Installs apps from apps.json.
   Order per entry: "uv" (Python tools/interpreter) > "npm" > "winget" > "choco" (fallback).
+  Entries with "opcional" are only installed one by one (-Item or the app).
 .EXAMPLE
   .\install.ps1                          # all categories (admin)
   .\install.ps1 -Categoria Dev,Terminal  # selected categories (admin)
@@ -105,7 +106,7 @@ $failed = @()
 foreach ($cat in $apps.PSObject.Properties) {
     if ($Categoria -and $cat.Name -notin $Categoria) { continue }
     Write-Host "==> $($cat.Name)" -ForegroundColor Cyan
-    foreach ($app in $cat.Value) {
+    foreach ($app in $cat.Value | Where-Object { -not $_.opcional }) {
         $ok = try { Install-App $app } catch { Write-Host "  x $_" -ForegroundColor Red; $false }
         if (-not $ok) { $failed += @($app.nome, $app.uv, $app.npm, $app.winget, $app.choco) -ne $null | Select-Object -First 1 }
     }

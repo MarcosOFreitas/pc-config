@@ -13,6 +13,8 @@ Fonte única da lista de apps (o `install.ps1` lê só este arquivo). Não dupli
 { "npm": "prettier" }                            // pacote global do npm
 { "choco": "wget" }                              // só choco
 ```
+`"opcional": true` marca uma entrada que o `install.ps1` pula na rodada completa (outros terminais).
+
 `nome` é opcional e só aparece nas mensagens e no app. Ordem de tentativa por entrada: uv > npm > winget > choco.
 
 O app grava no arquivo ao adicionar: manter uma entrada por linha e o `]` de cada categoria em linha própria.

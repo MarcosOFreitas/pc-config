@@ -20,6 +20,7 @@ Sem ele, o script avisa e sai com erro.
 5. O host espera o `done.txt` (até `-TimeoutMin`), imprime a cauda do log (`-Tail`) e fecha a janela. No tempo esgotado deixa a janela aberta e avisa: a VM termina sozinha e o log continua sendo escrito em `%TEMP%\pc-config-sandbox\log.txt`.
 
 ## Parâmetros
+- `-Passos programacao`: roda `tools/programming_check.ps1` (fonte, extensão, preferências, VS Code). Use com `shell,vscode,programacao -InstalarAntes Microsoft.VisualStudioCode`.
 - `-Passos tweaks`: roda `tools/tweaks_roundtrip.ps1` (aplica todos os ajustes, desfaz e compara). Com ele os passos rodam direto, sem o bootstrap.
 - `-Passos` (padrão `debloat, windows, shell, install, vscode`; `wsl` e `git` ficam de fora: virtualização aninhada e entrada interativa).
 - `-TimeoutMin` (90), `-Tail` (150).

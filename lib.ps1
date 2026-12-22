@@ -9,6 +9,9 @@ function Get-RegValue($path, $name) {
     if ($key) { $key.GetValue($name) }
 }
 
+# Colors, cursor moves and window-title codes of native tools, which make no sense in a log.
+function Remove-Ansi($text) { "$text" -replace '\x1b\][^\x1b\x07]*(\x07|\x1b\\)|\x1b\[[0-9;?]*[ -/]*[@-~]', '' }
+
 function Set-Reg($path, $name, $value, $type = 'DWord') {
     try {
         if (-not (Test-Path $path)) { New-Item -Path $path -Force -ErrorAction Stop | Out-Null }

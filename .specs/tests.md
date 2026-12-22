@@ -29,6 +29,12 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | Itens do `tweaks.json` completos e com id único | Ajuste que não faz nada ou sobrescreve o backup de outro |
 | Cópia do plano de energia com GUID fixo | Um plano novo a cada execução do `debloat.ps1` |
 | `engine.ps1` e `install.ps1` leem o `apps.json` como UTF-8 | Nome acentuado quebrado no 5.1 |
+| `terminal.json` ausente mantém o perfil; nomes de alias perigosos recusados; ida e volta | Preferências quebrando o perfil ou `Alias:..` |
+| Windows Terminal mantém tamanho da fonte e nomes acentuados | `shell.ps1` antigo trocava o objeto `font` e lia como ANSI no 5.1 |
+| `profile.ps1` aplica as preferências (só com pwsh) | Arquivo salvo e ignorado |
+| `install.ps1` pula `opcional` | Quatro terminais instalados em todo PC novo |
+| `engine.ps1` recusa fonte e extensão fora da lista, valida o que vem da entrada padrão | Instalar ou gravar o que a tela não oferece |
+| `vscode-diff` aponta chave e `vscode-apply` guarda `.bak` (`APPDATA` temporário) | Segredo no repo público; configuração perdida |
 | Aplicar, detectar e desfazer em chaves de teste | Desfazer que não restaura o valor anterior |
 | Desfazer o que não está aplicado nem salvo não faz nada | Padrão do Windows por cima da escolha do usuário |
 | Desfazer energia grava no plano de onde o valor foi lido (`powercfg` falso) | Valor do plano novo gravado no plano antigo |

@@ -36,7 +36,11 @@
     { "winget": "jqlang.jq", "choco": "jq" },
     { "winget": "jftuga.less", "choco": "less" },
     { "winget": "ezwinports.make", "choco": "make" },
-    { "choco": "wget" }
+    { "choco": "wget" },
+    { "winget": "wez.wezterm", "choco": "wezterm", "nome": "WezTerm", "opcional": true },
+    { "winget": "Alacritty.Alacritty", "choco": "alacritty", "nome": "Alacritty", "opcional": true },
+    { "winget": "Warp.Warp", "choco": "warp-terminal", "nome": "Warp", "opcional": true },
+    { "winget": "Eugeny.Tabby", "choco": "tabby", "nome": "Tabby", "opcional": true }
   ],
   "Utilitarios": [
     { "winget": "Microsoft.PowerToys", "choco": "powertoys" },

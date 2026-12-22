@@ -10,6 +10,7 @@ Reproduzir extensões e configurações do VS Code em qualquer máquina.
 - Instala cada extensão de `vscode/extensions.txt` que ainda não está instalada.
 - Copia `vscode/settings.json` e `vscode/keybindings.json` para `%APPDATA%\Code\User`. Arquivos antigos viram `.bak`.
 - `-Exportar` faz o caminho inverso (máquina > repo). Revisar o diff antes do commit.
+- `-SoConfig` mexe só em `settings.json` e `keybindings.json` (é o que o app usa). Sem ele, `-Exportar` reescreve o `extensions.txt` com tudo, inclusive dependências.
 - `extensions.txt` lista só extensões principais; dependências (Pylance, debugpy, extras do Jupyter) vêm sozinhas.
 
 - `$ErrorActionPreference = 'Continue'`: o `code` escreve avisos do Node no stderr, fatais sob `Stop` no 5.1 quando redirecionado.

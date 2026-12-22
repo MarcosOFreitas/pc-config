@@ -7,6 +7,7 @@ Motor do app (`app/`): o Rust chama o script no Windows PowerShell 5.1 e lê um 
 
 ## Requisitos
 - Ações fechadas por `ValidateSet`: `list` (apps do `apps.json` com estado, versão e atualização), `search` (`-Source winget|msstore|choco|npm|pypi -Query`), `icons` (data URI por `manager:id`), `install` e `update` (`-Items "manager:id,manager:id"`, em fila), `module` (baixa o `Microsoft.WinGet.Client`), `tweaks` (itens do `tweaks.json` com o estado detectado), `apply` e `undo` (`-Items "id,id"`) e `probe` (teste de elevação, não muda nada).
+- Aba Programação: `terminal`, `terminal-save` (JSON pela entrada padrão, validado antes da primeira escrita), `terminal-link`, `font` e `extensions` (fila; só itens das listas fixas), `vscode`, `vscode-diff`, `vscode-apply`, `vscode-export`. Nada disso eleva.
 - IDs e termo de busca são validados antes de tudo; fora do padrão sai com `{"error": ...}` e código 1.
 - `install` chama `install.ps1 -Item` (mesma ordem e fallback); `update` chama `winget upgrade`, `choco upgrade`, `npm install -g pkg@latest` ou `uv tool upgrade`.
 - npm: instalados lidos das pastas de pacote e busca pela API do registry. O `--json` do `npm` pode sair corrompido (`***`).

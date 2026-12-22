@@ -8,11 +8,12 @@
   .\sandbox.ps1                       # debloat, windows, shell, install, vscode
   .\sandbox.ps1 -Passos install       # one step only
   .\sandbox.ps1 -Passos tweaks        # apply every tweak, undo, compare
+  .\sandbox.ps1 -Passos shell,vscode,programacao -InstalarAntes Microsoft.VisualStudioCode   # app's Programacao tab
   .\sandbox.ps1 -Passos install,vscode -Categoria Midia -InstalarAntes Microsoft.VisualStudioCode   # short run
 #>
 param(
     # wsl needs nested virtualization and git.ps1 asks for input: neither works in the Sandbox.
-    [ValidateSet('tweaks', 'debloat', 'windows', 'shell', 'install', 'vscode')]
+    [ValidateSet('tweaks', 'debloat', 'windows', 'shell', 'install', 'vscode', 'programacao')]
     [string[]]$Passos = @('debloat', 'windows', 'shell', 'install', 'vscode'),
     [int]$TimeoutMin = 90,
     [int]$Tail = 150,
@@ -51,14 +52,15 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 Write-Host ('winget: ' + $(if (Get-Command winget -ErrorAction SilentlyContinue) { winget --version } else { 'AUSENTE (teste usa so choco)' }))
 
 foreach ($id in @(__ANTES__)) {
-    winget install --id $id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Host
+    winget install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Host
 }
 $categoria = @(__CATEGORIA__)
 $steps = @(__PASSOSQ__)
-# 'tweaks' is a test, not a bootstrap step: with it (or -Categoria) the steps run one by one.
-if ($categoria -or $steps -contains 'tweaks') {
+# 'tweaks' and 'programacao' are tests, not bootstrap steps: with them (or -Categoria) the steps run one by one.
+if ($categoria -or $steps -contains 'tweaks' -or $steps -contains 'programacao') {
     foreach ($step in $steps) {
         if ($step -eq 'tweaks') { & "$dest\tools\tweaks_roundtrip.ps1" 2>&1 | Out-Host }
+        elseif ($step -eq 'programacao') { & "$dest\tools\programming_check.ps1" 2>&1 | Out-Host }
         elseif ($step -eq 'install' -and $categoria) { & "$dest\install.ps1" -Categoria $categoria 2>&1 | Out-Host }
         else { & "$dest\$step.ps1" 2>&1 | Out-Host }
     }

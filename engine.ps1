@@ -7,13 +7,17 @@
   .\engine.ps1 -Action update -Items winget:Git.Git -Admin   # install or update, one item at a time
   .\engine.ps1 -Action tweaks                                # tweaks.json with the detected state
   .\engine.ps1 -Action apply -Items modo-escuro,extensoes    # apply or undo; always elevated
+  .\engine.ps1 -Action terminal                              # terminal preferences and state
+  .\engine.ps1 -Action terminal-save < settings.json         # reads one JSON object from stdin
+  .\engine.ps1 -Action vscode-diff                           # repo against this PC; also vscode, -apply, -export
   .\engine.ps1 -Action probe -Admin                          # elevation self-test: changes nothing
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'probe')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'probe',
+        'terminal', 'terminal-save', 'terminal-link', 'font', 'vscode', 'vscode-diff', 'vscode-apply', 'vscode-export', 'extensions')][string]$Action,
     [ValidateSet('winget', 'msstore', 'choco', 'npm', 'pypi')][string]$Source,
     [string]$Query,
-    [string]$Items,    # "manager:id,manager:id" or tweak ids (-File cannot pass an array)
+    [string]$Items,    # "manager:id,manager:id", tweak ids, font or extension ids (-File cannot pass an array)
     [switch]$Admin,
     [string]$LogFile   # set only on the elevated child: where its progress goes
 )
@@ -21,6 +25,8 @@ param(
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 . "$PSScriptRoot\tweaks.ps1"
+. "$PSScriptRoot\terminal.ps1"
+$extensionList = @(Get-Content "$PSScriptRoot\vscode\extensions.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 if ($LogFile -and $LogFile -notmatch '\\pc-config\\logs\\job-\d+\.jsonl\z') { exit 1 }
 
@@ -104,6 +110,56 @@ function Invoke-TweakQueue {
     Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
 }
 
+function Get-TerminalState {
+    [ordered]@{
+        linked = [bool](Test-ProfileLinked $PSScriptRoot)
+        pwsh = [bool](Get-Command pwsh -ErrorAction SilentlyContinue)
+        prefs = Get-TerminalPrefs
+        installedFonts = @(Get-InstalledNerdFonts)
+        fonts = $NerdFonts
+        wt = Get-WtState
+        defaultTerminal = Get-DefaultTerminal
+    }
+}
+
+# Everything is checked before the first write.
+function Save-Terminal($request) {
+    $wt = Get-WtState
+    $font = "$($request.font)"; $profileGuid = "$($request.profile)"; $default = "$($request.defaultTerminal)"
+    if ($wt -and $font -eq $wt.font) { $font = '' }
+    if ($wt -and $profileGuid -eq $wt.profile) { $profileGuid = '' }
+    if ($font -and (-not $wt -or (Get-InstalledNerdFonts) -cnotcontains $font)) { throw "fonte nao instalada: $font" }
+    if ($profileGuid -and (-not $wt -or @($wt.profiles.guid) -cnotcontains $profileGuid)) { throw 'perfil do Windows Terminal desconhecido' }
+    if ($default -eq (Get-DefaultTerminal)) { $default = '' }
+    if ($default -and -not $Delegations.ContainsKey($default)) { throw 'terminal padrao invalido' }
+    Save-TerminalPrefs $request.prefs
+    if ($font -or $profileGuid) { Set-WtSettings $font $profileGuid }
+    if ($default) { Set-DefaultTerminal $default }
+}
+
+function Get-VsCodeState {
+    $code = [bool](Get-Command code -ErrorAction SilentlyContinue)
+    $installed = @(if ($code) { code --list-extensions 2>$null })
+    [ordered]@{
+        code = $code
+        extensions = @($extensionList | ForEach-Object { [ordered]@{ id = $_; installed = $installed -contains $_ } })
+        extra = @($installed | Where-Object { $extensionList -notcontains $_ })
+    }
+}
+
+# What "apply" and "export" would change. The repo is public: point at lines that look private.
+function Get-VsCodeDiff {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Stop-WithError 'instale o git para ver as diferencas' }
+    $files = foreach ($name in 'settings.json', 'keybindings.json') {
+        $repo = "$PSScriptRoot\vscode\$name"; $user = "$env:APPDATA\Code\User\$name"
+        if (-not (Test-Path $user)) { [ordered]@{ name = $name; state = 'ausente'; diff = ''; warnings = @() }; continue }
+        $diff = @(git diff --no-index --ignore-cr-at-eol --no-color --no-ext-diff -- $repo $user 2>$null)
+        $private = @($diff | Where-Object { $_ -match '^\+(?!\+\+)' -and $_ -match '(?i)token|secret|passw|api[_-]?key|[\\/]+users[\\/]+|[\w.+-]+@[\w-]+\.[a-z]{2,}' })
+        [ordered]@{ name = $name; state = $(if ($diff -match '^@@') { 'diferente' } else { 'igual' }); diff = ($diff -join "`n"); warnings = $private }
+    }
+    [ordered]@{ files = @($files) }
+}
+
 function Get-WingetInstalled {
     $found = @{}
     if (Get-Module -ListAvailable Microsoft.WinGet.Client) {
@@ -160,7 +216,7 @@ function Get-AppList {
             $id = $app.$manager
             $state = [ordered]@{
                 id = $id; name = $(if ($app.nome) { $app.nome } else { $id }); manager = $manager
-                installed = $null; version = $null; latest = $null; update = $false
+                installed = $null; version = $null; latest = $null; update = $false; optional = [bool]$app.opcional
             }
             if ($app.uv) {
                 $state.installed = $uv.ContainsKey($id); $state.version = $uv[$id]
@@ -297,9 +353,9 @@ function Get-Icons {
 }
 
 function Write-ToolLine($item, $line) {
-    $text = "$line".Trim()
-    # winget draws spinners and progress bars even when redirected.
-    if ($text -match '^[-\\|/]?\z' -or $text -match '[\u2580-\u259F]') { return }
+    $text = (Remove-Ansi $line).Trim()
+    # winget draws spinners and progress bars even when redirected (oh-my-posh uses braille).
+    if ($text -match '^[-\\|/]?\z' -or $text -match '[\u2580-\u259F\u2800-\u28FF]') { return }
     Write-Event ([ordered]@{ item = $item; log = $text })
 }
 
@@ -307,7 +363,11 @@ function Invoke-AppAction($item) {
     $manager, $id = $item -split ':', 2
     $global:LASTEXITCODE = 1   # stays 1 when the tool does not exist
     & {
-        if ($Action -eq 'install') {
+        if ($Action -eq 'font') {
+            oh-my-posh font install $item
+        } elseif ($Action -eq 'extensions') {
+            code --install-extension $item --force
+        } elseif ($Action -eq 'install') {
             # Same order and fallback as a fresh machine.
             powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item $item
         } elseif ($manager -eq 'winget') {
@@ -328,8 +388,12 @@ function Invoke-AppAction($item) {
 if ($Action -in 'apply', 'undo') {
     $known = @((Get-Tweak).id)
     if (@($itemList | Where-Object { $known -cnotcontains $_ })) { Stop-WithError 'item invalido' }
+} elseif ($Action -eq 'font') {
+    if (@($itemList | Where-Object { $NerdFonts -cnotcontains $_ })) { Stop-WithError 'item invalido' }
+} elseif ($Action -eq 'extensions') {
+    if (@($itemList | Where-Object { $extensionList -cnotcontains $_ })) { Stop-WithError 'item invalido' }
 } elseif (@($itemList | Where-Object { $_ -notmatch $itemPattern })) { Stop-WithError 'item invalido' }
-if ($Action -in 'install', 'update', 'apply', 'undo' -and -not $itemList) { Stop-WithError 'nenhum item' }
+if ($Action -in 'install', 'update', 'apply', 'undo', 'font', 'extensions' -and -not $itemList) { Stop-WithError 'nenhum item' }
 if ($Action -eq 'search' -and (-not $Source -or $Query -notmatch $queryPattern)) { Stop-WithError 'busca invalida' }
 
 $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -341,6 +405,25 @@ switch ($Action) {
     'search' { Write-Event ([ordered]@{ source = $Source; results = @(Search-App) }) }
     'icons' { Write-Event (Get-Icons) }
     'tweaks' { Write-Event (Get-TweakList) }
+    'terminal' { Write-Event (Get-TerminalState) }
+    'terminal-link' {
+        try { $null = Connect-Profile $PSScriptRoot } catch { Stop-WithError $_.Exception.Message }
+        Write-Event @{ done = $true }
+    }
+    'terminal-save' {
+        # stdin, not an argument: alias commands have quotes that -File would mangle.
+        $reader = New-Object IO.StreamReader ([Console]::OpenStandardInput()), ([Text.Encoding]::UTF8)
+        try { Save-Terminal ($reader.ReadToEnd() | ConvertFrom-Json) } catch { Stop-WithError $_.Exception.Message }
+        Write-Event @{ done = $true }
+    }
+    'vscode' { Write-Event (Get-VsCodeState) }
+    'vscode-diff' { Write-Event (Get-VsCodeDiff) }
+    { $_ -in 'vscode-apply', 'vscode-export' } {
+        $switches = @('-SoConfig'); if ($Action -eq 'vscode-export') { $switches += '-Exportar' }
+        $output = powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot\vscode.ps1" @switches 2>&1 | Out-String
+        if ($LASTEXITCODE) { Stop-WithError $output.Trim() }
+        Write-Event @{ done = $true }
+    }
     { $_ -in 'apply', 'undo' } { Invoke-TweakQueue }
     'module' {
         # Asked for in the interface first. Current user only, from the PowerShell Gallery.

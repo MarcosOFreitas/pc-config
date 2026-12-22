@@ -1,19 +1,32 @@
 # PowerShell 7 profile. Loaded from $PROFILE by install.ps1 (dot-source).
 
+# Preferences saved by the app (%APPDATA%\pc-config\terminal.json); defaults without the file.
+# Child scope: terminal.ps1 and its functions do not stay in the session.
+$prefs = & { . "$PSScriptRoot\terminal.ps1"; Get-TerminalPrefs }
+
 # Theme
-# Local copy of the upstream amro theme, so the prompt works offline.
+# Default: local copy of the upstream amro theme, so the prompt works offline.
 if (Get-Command oh-my-posh -ErrorAction SilentlyContinue) {
-    oh-my-posh init pwsh --config "$PSScriptRoot\themes\amro.omp.json" | Invoke-Expression
+    $theme = if ($prefs.theme) { $prefs.theme } else { "$PSScriptRoot\themes\amro.omp.json" }
+    oh-my-posh init pwsh --config $theme | Invoke-Expression
 }
 
 # Autocomplete
 Import-Module PSReadLine
-Set-PSReadLineOption -HistoryNoDuplicates
+Set-PSReadLineOption -HistoryNoDuplicates:([bool]$prefs.noDuplicates) -MaximumHistoryCount $prefs.historySize
 # Prediction fails when output is redirected (pwsh -Command, CI); ignore there.
-try { Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle ListView } catch {}
-Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
-Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
-Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+try {
+    switch ($prefs.prediction) {
+        'off' { Set-PSReadLineOption -PredictionSource None }
+        'inline' { Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle InlineView }
+        default { Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle ListView }
+    }
+} catch {}
+Set-PSReadLineKeyHandler -Key Tab -Function $prefs.tab
+if ($prefs.historySearch) {
+    Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
+    Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+}
 Import-Module Microsoft.WinGet.CommandNotFound -ErrorAction SilentlyContinue
 
 Register-ArgumentCompleter -Native -CommandName winget -ScriptBlock {
@@ -46,3 +59,13 @@ function .. { Set-Location .. }
 function ... { Set-Location ../.. }
 function which($name) { (Get-Command $name).Source }
 function touch($file) { if (-not (Test-Path $file)) { New-Item -ItemType File $file | Out-Null } }
+
+# Aliases created in the app. Last, so they win over the ones above.
+foreach ($alias in $prefs.aliases) {
+    # An alias outranks a function with the same name (ls, cat, gc...).
+    Remove-Item "Alias:$($alias.name)" -Force -ErrorAction SilentlyContinue
+    # The command is the user's own code, from their own file.
+    try { Set-Item "function:$($alias.name)" ([scriptblock]::Create("$($alias.command) @args")) }
+    catch { Write-Warning "alias $($alias.name): $_" }
+}
+Remove-Variable prefs

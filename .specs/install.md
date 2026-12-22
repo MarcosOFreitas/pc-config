@@ -8,6 +8,7 @@ Instalar os apps de `apps.json` numa máquina nova, sem interação.
 ## Requisitos
 - Roda como administrador, no Windows PowerShell 5.1 ou 7.
 - Para cada entrada, tenta em ordem: `uv` > `npm` > `winget` > `choco`. Passa para o próximo só se o anterior falhar.
+- Entradas com `"opcional": true` ficam de fora da rodada completa; só por `-Item` ou pelo app.
 - `-Item manager:id` instala um app só, com ou sem admin (usado pelo app). Usa a entrada do `apps.json`, se houver, para ter o fallback; ID fora do padrão é recusado.
 - `uv: "python"` instala o interpretador (`uv python install --default`); outro valor usa `uv tool install`.
 - Sem winget no PATH (Sandbox, LTSC): avisa e usa só o choco; entradas sem `choco` falham. Se o winget falha (ex.: código 1618, MSI ocupado), cai no choco.

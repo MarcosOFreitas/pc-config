@@ -200,6 +200,68 @@ Assert (@($answer.tweaks).Count -eq $tweaks.Count) "engine.ps1 tweaks returns al
 & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item 'winget:a;calc' *> $null
 Assert ($LASTEXITCODE -eq 1) 'install.ps1 refuses an invalid -Item'
 
+# Terminal preferences: defaults without a file, validation before writing, round trip.
+. "$PSScriptRoot\terminal.ps1"
+$temp = Join-Path $env:TEMP 'pc-config-tests-terminal'
+New-Item -ItemType Directory -Force "$temp\pc-config", "$temp\Code\User" | Out-Null
+$file = "$temp\pc-config\terminal.json"
+$prefs = Get-TerminalPrefs $file
+Assert ($prefs.prediction -eq 'list' -and $prefs.tab -eq 'MenuComplete' -and $prefs.historySearch -and -not $prefs.aliases) 'without terminal.json the profile behaves as before'
+foreach ($name in '.', '..', 'a b', 'x;calc') {
+    $prefs.aliases = @(@{ name = $name; command = 'git' })
+    Assert ([bool](Get-PrefsError $prefs)) "alias name '$name' is refused"
+}
+$prefs.aliases = @([pscustomobject]@{ name = 'zz'; command = 'Write-Output "ola mundo"' }); $prefs.historySize = 1234
+Save-TerminalPrefs $prefs $file
+$read = Get-TerminalPrefs $file
+Assert ($read.historySize -eq 1234 -and @($read.aliases).Count -eq 1 -and $read.aliases[0].command -eq 'Write-Output "ola mundo"') 'terminal preferences survive a round trip'
+
+# The old shell.ps1 replaced the whole font object and read the file as ANSI on 5.1.
+$wtFile = "$temp\wt.json"
+$accented = 'Sess' + [char]0x00E3 + 'o'
+[IO.File]::WriteAllText($wtFile, "{`"profiles`":{`"defaults`":{`"font`":{`"face`":`"A`",`"size`":14}},`"list`":[{`"guid`":`"{1}`",`"name`":`"$accented`"}]}}")
+Set-WtSettings 'B' '{1}' $wtFile
+$state = Get-WtState $wtFile
+$raw = [IO.File]::ReadAllText($wtFile) | ConvertFrom-Json
+Assert ($state.font -eq 'B' -and $raw.profiles.defaults.font.size -eq 14 -and $state.profiles[0].name -ceq $accented) 'Windows Terminal keeps font size and accented names'
+
+if (Get-Command pwsh -ErrorAction SilentlyContinue) {
+    $appData = $env:APPDATA; $env:APPDATA = $temp
+    $out = pwsh -NoProfile -NonInteractive -Command ". '$PSScriptRoot\profile.ps1'; (Get-PSReadLineOption).MaximumHistoryCount; zz" 2>$null
+    $env:APPDATA = $appData
+    Assert (($out -contains '1234') -and ($out -contains 'ola mundo')) 'profile.ps1 applies the saved preferences'
+}
+
+Assert (Select-String -Path "$PSScriptRoot\install.ps1" -Pattern 'Where-Object \{ -not \$_\.opcional \}' -Quiet) 'install.ps1 skips optional apps in a full run'
+
+# Long Nerd Font names are shortened by their authors to "NF"/"NFM": JetBrainsMono was never listed.
+$families = 'JetBrainsMono NF', 'CaskaydiaCove NFM', 'MesloLGM Nerd Font', 'JetBrainsMono NFP', 'Arial'
+Assert (((Select-NerdFont $families) -join ',') -eq 'JetBrainsMono NF,CaskaydiaCove NFM,MesloLGM Nerd Font') 'Nerd Fonts with the short NF name are listed'
+$noisy = [string][char]27 + ']7501;state=working' + [char]27 + '\' + [char]27 + '[?25l' + [char]27 + '[2KInstalled'
+Assert ((Remove-Ansi $noisy) -ceq 'Installed') 'terminal escape codes stay out of the job log'
+Assert (Select-String -Path "$PSScriptRoot\sandbox.ps1" -Pattern 'winget install --id \$id --exact --source winget' -Quiet) 'sandbox.ps1 installs prerequisites from the winget source'
+
+# Engine: ids outside the fixed lists are refused; private lines are flagged before an export.
+foreach ($case in @(@('font', 'Comic'), @('extensions', 'evil.extension'))) {
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action $case[0] -Items $case[1] | Out-String
+    Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses the $($case[0]) $($case[1])"
+}
+$appData = $env:APPDATA; $env:APPDATA = $temp
+$out = '{"prefs":{"prediction":"x"}}' | & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action terminal-save | Out-String
+Assert (($LASTEXITCODE -eq 1) -and ($out -match 'sugestao')) 'engine.ps1 reads and validates settings from stdin'
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    Set-Content "$temp\Code\User\settings.json" '{ "myExtension.apiKey": "abc" }'
+    $diff = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action vscode-diff | ConvertFrom-Json
+    Assert ($diff.files[0].state -eq 'diferente' -and @($diff.files[0].warnings).Count -ge 1 -and $diff.files[1].state -eq 'ausente') 'vscode-diff flags a key before it reaches the public repo'
+}
+if (Get-Command code -ErrorAction SilentlyContinue) {
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action vscode-apply | Out-String
+    $applied = (Get-FileHash "$temp\Code\User\settings.json").Hash -eq (Get-FileHash "$PSScriptRoot\vscode\settings.json").Hash
+    Assert ($applied -and (Test-Path "$temp\Code\User\settings.json.bak")) 'vscode-apply copies the repo settings and keeps a .bak'
+}
+$env:APPDATA = $appData
+Remove-Item $temp -Recurse -ErrorAction SilentlyContinue
+
 if ($failed) { Write-Host "`n$failed falha(s)" -ForegroundColor Red; exit 1 }
 Write-Host "`nTudo ok" -ForegroundColor Green
 exit 0
