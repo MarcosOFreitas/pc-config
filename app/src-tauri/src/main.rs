@@ -226,6 +226,12 @@ async fn list_apps(app: AppHandle) -> Result<Value, String> {
     blocking(move || refresh(&app)).await
 }
 
+/// Popular apps to suggest, with what is already installed.
+#[tauri::command]
+async fn list_recommended() -> Result<Value, String> {
+    blocking(|| run_json(&["recommended"])).await
+}
+
 #[tauri::command]
 async fn search(source: String, query: String) -> Result<Value, String> {
     if !["winget", "msstore", "choco", "npm", "pypi"].contains(&source.as_str())
@@ -537,6 +543,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             list_apps,
+            list_recommended,
             search,
             icons,
             list_tweaks,

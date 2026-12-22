@@ -30,6 +30,7 @@ cd app; npm install; npm run tauri dev          # run the app
 - Choices of the Personalização tab are the `settings` list of `tweaks.json`; only `personalize.ps1` reads and writes them.
 - `apps.json` is rewritten only by `catalog.rs`; keep its one-entry-per-line layout (a test compares byte for byte).
 - Terminal preferences and Windows Terminal edits go through `terminal.ps1`; `profile.ps1` reads `%APPDATA%\pc-config\terminal.json` with it.
+- Suggestions for the app are in `recommended.json` (same format, never installed by `install.ps1`).
 - App list lives only in `apps.json`. Order per entry: `uv` > `winget` > `choco`. Store IDs (`9XXXXXXXXXXX`) use `--source msstore`.
 - Python tools and interpreter go through `uv`, never pip/winget Python. `windows.ps1` enforces it with `PIP_REQUIRE_VIRTUALENV=1` and `UV_PYTHON_PREFERENCE=only-managed`.
 - `profile.ps1` is loaded from `$PROFILE` by path: do not move or rename it.

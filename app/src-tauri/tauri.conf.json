@@ -23,6 +23,7 @@
     "resources": {
       "../../*.ps1": "engine/",
       "../../apps.json": "engine/apps.json",
+      "../../recommended.json": "engine/recommended.json",
       "../../tweaks.json": "engine/tweaks.json",
       "../../themes/*": "engine/themes/",
       "../../vscode/*": "engine/vscode/",

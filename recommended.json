@@ -1,0 +1,83 @@
+{
+  "Navegadores": [
+    { "winget": "Google.Chrome", "choco": "googlechrome", "nome": "Google Chrome" },
+    { "winget": "Mozilla.Firefox", "choco": "firefox", "nome": "Firefox" },
+    { "winget": "Brave.Brave", "choco": "brave", "nome": "Brave" },
+    { "winget": "Zen-Team.Zen-Browser", "nome": "Zen Browser" },
+    { "winget": "Opera.Opera", "choco": "opera", "nome": "Opera" },
+    { "winget": "Vivaldi.Vivaldi", "choco": "vivaldi", "nome": "Vivaldi" }
+  ],
+  "Streaming": [
+    { "winget": "Spotify.Spotify", "choco": "spotify", "nome": "Spotify" },
+    { "winget": "9WZDNCRFJ3TJ", "nome": "Netflix" },
+    { "winget": "9P6RC76MSMMJ", "nome": "Prime Video" },
+    { "winget": "9NXQXXLFST89", "nome": "Disney+" },
+    { "winget": "9NM4T8B9JQZ1", "nome": "Apple TV" },
+    { "winget": "9PFHDD62MXS1", "nome": "Apple Music" },
+    { "winget": "Stremio.Stremio", "choco": "stremio", "nome": "Stremio" },
+    { "winget": "Plex.Plex", "choco": "plex", "nome": "Plex" },
+    { "winget": "OBSProject.OBSStudio", "choco": "obs-studio", "nome": "OBS Studio" }
+  ],
+  "Produtividade": [
+    { "winget": "Adobe.Acrobat.Reader.64-bit", "choco": "adobereader", "nome": "Adobe Acrobat Reader" },
+    { "winget": "Notepad++.Notepad++", "choco": "notepadplusplus", "nome": "Notepad++" },
+    { "winget": "TheDocumentFoundation.LibreOffice", "choco": "libreoffice-fresh", "nome": "LibreOffice" },
+    { "winget": "Microsoft.Office", "nome": "Microsoft 365" },
+    { "winget": "Notion.Notion", "choco": "notion", "nome": "Notion" },
+    { "winget": "Obsidian.Obsidian", "choco": "obsidian", "nome": "Obsidian" },
+    { "winget": "Doist.Todoist", "nome": "Todoist" },
+    { "winget": "Figma.Figma", "choco": "figma", "nome": "Figma" }
+  ],
+  "Comunicação": [
+    { "winget": "Zoom.Zoom", "choco": "zoom", "nome": "Zoom" },
+    { "winget": "Microsoft.Teams", "nome": "Microsoft Teams" },
+    { "winget": "SlackTechnologies.Slack", "choco": "slack", "nome": "Slack" },
+    { "winget": "Mozilla.Thunderbird", "choco": "thunderbird", "nome": "Thunderbird" },
+    { "winget": "OpenWhisperSystems.Signal", "choco": "signal", "nome": "Signal" },
+    { "winget": "Discord.Discord", "choco": "discord", "nome": "Discord" },
+    { "winget": "9NKSQGP7F2NH", "nome": "WhatsApp" },
+    { "winget": "Telegram.TelegramDesktop", "choco": "telegram", "nome": "Telegram" }
+  ],
+  "Utilitários": [
+    { "winget": "7zip.7zip", "choco": "7zip", "nome": "7-Zip" },
+    { "winget": "RARLab.WinRAR", "choco": "winrar", "nome": "WinRAR" },
+    { "winget": "M2Team.NanaZip", "choco": "nanazip", "nome": "NanaZip" },
+    { "winget": "Microsoft.PowerToys", "choco": "powertoys", "nome": "PowerToys" },
+    { "winget": "voidtools.Everything", "choco": "everything", "nome": "Everything" },
+    { "winget": "ShareX.ShareX", "choco": "sharex", "nome": "ShareX" },
+    { "winget": "Greenshot.Greenshot", "choco": "greenshot", "nome": "Greenshot" },
+    { "winget": "JAMSoftware.TreeSize.Free", "choco": "treesizefree", "nome": "TreeSize Free" },
+    { "winget": "WinDirStat.WinDirStat", "choco": "windirstat", "nome": "WinDirStat" },
+    { "winget": "REALiX.HWiNFO", "choco": "hwinfo", "nome": "HWiNFO" },
+    { "winget": "Klocman.BulkCrapUninstaller", "choco": "bulk-crap-uninstaller", "nome": "Bulk Crap Uninstaller" },
+    { "winget": "Rufus.Rufus", "choco": "rufus", "nome": "Rufus" },
+    { "winget": "TeamViewer.TeamViewer", "choco": "teamviewer", "nome": "TeamViewer" },
+    { "winget": "AnyDesk.AnyDesk", "nome": "AnyDesk" }
+  ],
+  "Segurança e nuvem": [
+    { "winget": "Malwarebytes.Malwarebytes", "choco": "malwarebytes", "nome": "Malwarebytes" },
+    { "winget": "Bitwarden.Bitwarden", "choco": "bitwarden", "nome": "Bitwarden" },
+    { "winget": "DominikReichl.KeePass", "choco": "keepass", "nome": "KeePass" },
+    { "winget": "Proton.ProtonVPN", "choco": "protonvpn", "nome": "Proton VPN" },
+    { "winget": "Google.GoogleDrive", "choco": "googledrive", "nome": "Google Drive" },
+    { "winget": "Dropbox.Dropbox", "choco": "dropbox", "nome": "Dropbox" },
+    { "winget": "LocalSend.LocalSend", "choco": "localsend", "nome": "LocalSend" }
+  ],
+  "Mídia e imagem": [
+    { "winget": "VideoLAN.VLC", "choco": "vlc", "nome": "VLC" },
+    { "winget": "dotPDN.PaintDotNet", "choco": "paint.net", "nome": "Paint.NET" },
+    { "winget": "GIMP.GIMP", "choco": "gimp", "nome": "GIMP" },
+    { "winget": "Audacity.Audacity", "choco": "audacity", "nome": "Audacity" },
+    { "winget": "HandBrake.HandBrake", "choco": "handbrake", "nome": "HandBrake" }
+  ],
+  "Programação": [
+    { "winget": "Git.Git", "choco": "git", "nome": "Git" },
+    { "winget": "Microsoft.VisualStudioCode", "choco": "vscode", "nome": "Visual Studio Code" },
+    { "winget": "WiresharkFoundation.Wireshark", "choco": "wireshark", "nome": "Wireshark" },
+    { "winget": "PuTTY.PuTTY", "choco": "putty", "nome": "PuTTY" }
+  ],
+  "Jogos": [
+    { "winget": "Valve.Steam", "choco": "steam", "nome": "Steam" },
+    { "winget": "EpicGames.EpicGamesLauncher", "choco": "epicgameslauncher", "nome": "Epic Games Launcher" }
+  ]
+}

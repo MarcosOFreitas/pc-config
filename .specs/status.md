@@ -115,6 +115,8 @@ Instalador (2026-12-22):
 
 Exportar e importar lista (2026-12-22): regras com `cargo test` e percorridas no app instalado. Não testado: escolher o arquivo pela janela do Windows (o teste entregou o arquivo ao campo por script).
 
+Recomendados (2026-12-22): `recommended.json` com 63 apps. No app em modo dev: 63 listados em 9 categorias, 21 instalados, diálogo de adicionar (cancelado) e volta para a lista pela barra lateral. Não testado: instalar um app recomendado; a versão instalada no PC do dono é anterior. A lista é fixa: revisar os IDs quando o `winget` renomear pacote.
+
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.

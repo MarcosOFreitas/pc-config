@@ -252,6 +252,23 @@
     loading = false
   }
 
+  // Suggestions are read the first time they are opened.
+  let shelf = $state<'mine' | 'recommended'>('mine')
+  let recommended = $state<AppList | null>(null)
+  async function loadRecommended() {
+    try {
+      recommended = await invoke<AppList>('list_recommended')
+    } catch (e) {
+      error = String(e)
+    }
+  }
+  function showShelf(next: 'mine' | 'recommended') {
+    shelf = next
+    selected = []
+    if (next === 'recommended' && !recommended) loadRecommended()
+  }
+  const suggested = $derived(recommended?.categories.flatMap((c) => c.apps) ?? [])
+
   let installingModule = $state(false)
   async function installModule() {
     installingModule = true
@@ -271,6 +288,7 @@
       selected = []
       if (job.action === 'purge') reviewLeftovers(job.lines)
       load()
+      if (recommended) loadRecommended()
     }
   }
 
@@ -325,6 +343,7 @@
   onMount(() => {
     nav.pick = (name) => {
       nav.view = name
+      shelf = 'mine'
       clearSearch()
     }
     nav.add = newCategory
@@ -364,7 +383,17 @@
 
 {#if !searched && list}
   <div class="row toolbar">
-    {#if nav.categoriesHidden}
+    <Segmented
+      name="source"
+      label="Lista"
+      value={shelf}
+      options={[
+        { value: 'mine', label: 'Minha lista' },
+        { value: 'recommended', label: 'Recomendados' },
+      ]}
+      onchange={showShelf}
+    />
+    {#if shelf === 'mine' && nav.categoriesHidden}
       <select aria-label="Categoria" bind:value={nav.view}>
         <option value="">Todas as categorias</option>
         {#each list.categories as category (category.name)}
@@ -373,6 +402,7 @@
       </select>
       <button onclick={newCategory} disabled={loading} title="Nova categoria" aria-label="Nova categoria"><Icon name="plus" /></button>
     {/if}
+    {#if shelf === 'mine'}
     <Segmented
       name="filter"
       label="Mostrar"
@@ -385,7 +415,9 @@
       ]}
       onchange={(next) => (filter = next)}
     />
+    {/if}
   </div>
+  {#if shelf === 'mine'}
   <div class="row toolbar">
     <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
       <Icon name="update" />{view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
@@ -411,6 +443,7 @@
       onchange={setLayout}
     />
   </div>
+  {/if}
 {/if}
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -425,8 +458,29 @@
 
 {#if done}<p role="status">{done}</p>{/if}
 {#if ours(job)}
-  <JobPanel {job} label={(item) => leftoverPaths[item] ?? apps.find((a) => key(a) === item)?.name ?? item} />
+  <JobPanel {job} label={(item) => leftoverPaths[item] ?? [...apps, ...suggested].find((a) => key(a) === item)?.name ?? item} />
 {/if}
+
+{#snippet offer(found: Found)}
+  <li>
+    <span></span>
+    <AppIcon name={found.name} src={icons[key(found)]} />
+    <span class="name">{found.name}<small>{found.manager} · {found.id}</small></span>
+    <span class="muted">{found.version ?? ''}</span>
+    <span class="actions">
+      {#if found.installed}
+        <span class="badge ok">Instalado</span>
+      {:else}
+        <button onclick={() => run('install', [key(found)])} disabled={job.running}>Instalar</button>
+      {/if}
+      {#if listed.has(key(found))}
+        <span class="badge">Na lista</span>
+      {:else}
+        <button onclick={() => dialog.open(found, view)} disabled={!list}>Adicionar</button>
+      {/if}
+    </span>
+  </li>
+{/snippet}
 
 {#if searched}
   {#each sources as [source, label]}
@@ -442,28 +496,25 @@
       {:else}
         <ul class="items">
           {#each group.found as found (found.id)}
-            <li>
-              <span></span>
-              <AppIcon name={found.name} />
-              <span class="name">{found.name}<small>{found.manager} · {found.id}</small></span>
-              <span class="muted">{found.version ?? ''}</span>
-              <span class="actions">
-                {#if found.installed}
-                  <span class="badge ok">Instalado</span>
-                {:else}
-                  <button onclick={() => run('install', [key(found)])} disabled={job.running}>Instalar</button>
-                {/if}
-                {#if listed.has(key(found))}
-                  <span class="badge">Na lista</span>
-                {:else}
-                  <button onclick={() => dialog.open(found, view)} disabled={!list}>Adicionar</button>
-                {/if}
-              </span>
-            </li>
+            {@render offer(found)}
           {/each}
         </ul>
       {/if}
     </section>
+  {/each}
+{:else if shelf === 'recommended'}
+  <p class="muted">Os mais baixados no Chocolatey (dezembro de 2026), sem drivers e componentes, e outros de uso comum.</p>
+  {#each recommended?.categories ?? [] as category (category.name)}
+    <section>
+      <h3>{category.name}</h3>
+      <ul class="items">
+        {#each category.apps as app (key(app))}
+          {@render offer({ ...app, installed: app.installed === true })}
+        {/each}
+      </ul>
+    </section>
+  {:else}
+    <p class="muted">Lendo o que já está instalado…</p>
   {/each}
 {:else}
   {#each shown as category (category.name)}

@@ -15,7 +15,7 @@
   .\engine.ps1 -Action probe -Admin                          # elevation self-test: changes nothing
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'restore', 'probe', 'personalize', 'personalize-set', 'mod-set', 'explorer', 'prompt', 'gallery',
+    [Parameter(Mandatory)][ValidateSet('list', 'recommended', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'restore', 'probe', 'personalize', 'personalize-set', 'mod-set', 'explorer', 'prompt', 'gallery',
         'uninstall', 'purge', 'clean', 'extensions-remove', 'font-preview',
         'terminal', 'terminal-save', 'terminal-link', 'font', 'vscode', 'vscode-diff', 'vscode-apply', 'vscode-export', 'extensions')][string]$Action,
     [ValidateSet('winget', 'msstore', 'choco', 'npm', 'pypi')][string]$Source,
@@ -258,8 +258,9 @@ function Invoke-Json($url) {
     Invoke-RestMethod $url -UseBasicParsing -ErrorAction Stop
 }
 
-function Get-AppList {
-    $apps = Get-Content "$PSScriptRoot\apps.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
+# Same reading for the user's list and for the suggestions (recommended.json).
+function Get-AppList($file = 'apps.json') {
+    $apps = Get-Content "$PSScriptRoot\$file" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
     $hasModule = [bool](Get-Module -ListAvailable Microsoft.WinGet.Client)
     $winget = Get-WingetInstalled
     $choco = Get-ChocoInstalled
@@ -502,6 +503,7 @@ if (-not $elevated -and ($Action -in 'apply', 'undo', 'restore' -or ($toClean | 
 
 switch ($Action) {
     'list' { Write-Event (Get-AppList) }
+    'recommended' { Write-Event (Get-AppList 'recommended.json') }
     'search' { Write-Event ([ordered]@{ source = $Source; results = @(Search-App) }) }
     'icons' { Write-Event (Get-Icons) }
     'tweaks' { Write-Event (Get-TweakList) }

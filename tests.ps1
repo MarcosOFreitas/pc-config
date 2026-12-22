@@ -79,7 +79,7 @@ Assert (Select-String -Path "$PSScriptRoot\tweaks.ps1" -Pattern 'duplicatescheme
 
 # Windows PowerShell 5.1 reads UTF-8 without BOM as ANSI: accented names came out broken.
 foreach ($n in 'engine', 'install') {
-    $reads = @(Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'Get-Content .*apps\.json')
+    $reads = @(Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'Get-Content "\$PSScriptRoot\\(apps\.json|\$file)"')
     Assert (($reads.Count -gt 0) -and -not ($reads | Where-Object { $_.Line -notmatch '-Encoding UTF8' })) "$n.ps1 reads apps.json as UTF-8"
 }
 

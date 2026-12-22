@@ -10,6 +10,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - `shell.ps1` não perde o tamanho da fonte nem estraga nomes acentuados do Windows Terminal.
 
 ### Added
+- App desktop: **Recomendados** na aba Aplicativos, com os apps mais baixados e os de uso comum por categoria.
 - App desktop: exportar e importar a lista de apps, e "Instalar os que faltam" também na vista com todas as categorias.
 - App desktop: instalador (`npm run tauri build`) que leva os scripts e os copia para `~\pc-config`.
 - App desktop: recolher a lista de categorias na barra lateral.

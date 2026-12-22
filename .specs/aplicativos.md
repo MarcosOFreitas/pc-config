@@ -11,6 +11,12 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 6. O usuário cria e exclui categorias, move apps entre elas e tira apps da lista (nada é desinstalado). Tudo vai para o `apps.json`, então `install.ps1` também instala as categorias criadas. `Terminal` não pode ser excluída (`shell.ps1`).
 7. Com uma categoria aberta, as ações em lote valem só para ela e a busca adiciona nela.
 
+## Recomendados
+1. Alternância "Minha lista / Recomendados" na aba. Fonte das sugestões: `recommended.json` (mesmo formato do `apps.json`), que vem com o app e é atualizado junto com ele. O `install.ps1` não instala nada dele.
+2. Entram os mais baixados no Chocolatey (o winget não publica contagem), sem drivers, componentes nem programas descontinuados, mais os de uso comum por categoria. IDs conferidos com `winget show` em 2026-12-22.
+3. O motor marca o que já está instalado (`-Action recommended`). Cada item pode ser instalado direto ou adicionado à lista, como um resultado de busca.
+4. Só a leitura muda: nada é instalado sem clique.
+
 ## Buscar
 1. Uma barra de busca: o usuário digita o nome e vê, por origem, nome, ID, versão e se já está instalado.
 2. Origens: winget e Microsoft Store (`Find-WinGetPackage`), Chocolatey (`choco search -r`), npm (API de busca do registry). PyPI (uv) só por nome exato: não há API de busca.

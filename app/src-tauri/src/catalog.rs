@@ -637,6 +637,11 @@ mod tests {
     }
 
     #[test]
+    fn the_suggestions_are_a_valid_list() {
+        assert!(load_imported(include_str!("../../../recommended.json")).is_ok());
+    }
+
+    #[test]
     fn refuses_a_file_with_anything_unsafe() {
         for bad in [
             "not json",
