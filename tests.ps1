@@ -30,7 +30,7 @@ Assert (-not (Select-String -Path "$PSScriptRoot\windows.ps1" -Pattern 'StuckRec
 # stderr is redirected (`2>&1`, `*>`, logging) and $ErrorActionPreference is 'Stop' (uv prints
 # download progress, `code` prints Node warnings): that aborted install.ps1 and vscode.ps1 in the
 # Sandbox run. These scripts mostly run native tools and check $LASTEXITCODE instead.
-foreach ($n in 'install', 'vscode', 'git', 'wsl') {
+foreach ($n in 'install', 'vscode', 'git', 'wsl', 'engine') {
     Assert (-not (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern "ErrorActionPreference\s*=\s*'Stop'" -Quiet)) "$n.ps1 does not use ErrorActionPreference Stop with native commands"
 }
 
@@ -96,6 +96,26 @@ foreach ($m in $mods.PSObject.Properties) {
 Remove-Item "HKCU:\Software\PcConfigTests" -Recurse -ErrorAction SilentlyContinue
 Assert (($total -gt 0) -and ($wrong.Count -eq 0)) "windhawk.ps1 restores all $total settings with the right type ($($wrong.Count) wrong$(if ($wrong) { ': ' + ($wrong | Select-Object -First 3) -join ', ' }))"
 Assert ($run2 -notmatch '\+ ') 'windhawk.ps1 is idempotent (second run changes nothing)'
+
+# engine.ps1 (used by the app): every apps.json entry comes back, and each line is valid JSON.
+$shell = (Get-Process -Id $PID).Path
+# windows.ps1 sets UV_PYTHON_PREFERENCE, which made `uv python list --managed-python` fail.
+$preference = $env:UV_PYTHON_PREFERENCE
+$env:UV_PYTHON_PREFERENCE = 'only-managed'
+$list = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action list | ConvertFrom-Json
+if ((Get-Command uv -ErrorAction SilentlyContinue) -and (uv python list --only-installed 2>$null)) {
+    $python = $list.categories.apps | Where-Object id -eq 'python'
+    Assert $python.installed 'engine.ps1 sees the uv Python with UV_PYTHON_PREFERENCE set'
+}
+$env:UV_PYTHON_PREFERENCE = $preference
+$expected = 0
+foreach ($c in (Get-Content "$PSScriptRoot\apps.json" -Raw | ConvertFrom-Json).PSObject.Properties) { $expected += @($c.Value | Where-Object { $_ }).Count }
+$got = 0
+foreach ($c in $list.categories) { $got += @($c.apps | Where-Object { $_ }).Count }
+Assert (($expected -gt 0) -and ($got -eq $expected)) "engine.ps1 list returns all $expected apps (got $got)"
+
+$probe = @(& $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action probe | ForEach-Object { $_ | ConvertFrom-Json })
+Assert (($probe.Count -eq 6) -and $probe[-1].done) 'engine.ps1 probe reports 5 steps and done'
 
 if ($failed) { Write-Host "`n$failed falha(s)" -ForegroundColor Red; exit 1 }
 Write-Host "`nTudo ok" -ForegroundColor Green

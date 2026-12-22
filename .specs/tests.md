@@ -20,7 +20,9 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | `Set-Reg` vira aviso em valor bloqueado | Aborto do script no UCPD |
 | `Get-RegValue` lê `-100` como `-100` | Comparação errada de DWord negativo |
 | `install.ps1` checa `Get-Command winget` | Quebra sem winget |
-| `install`, `vscode`, `git`, `wsl` sem `ErrorActionPreference='Stop'` | Aborto por stderr redirecionado no 5.1 |
+| `install`, `vscode`, `git`, `wsl`, `engine` sem `ErrorActionPreference='Stop'` | Aborto por stderr redirecionado no 5.1 |
+| `engine.ps1 -Action list` devolve todos os apps; `probe` reporta 5 passos | App com lista incompleta ou sem progresso |
+| `engine.ps1` vê o Python do uv com `UV_PYTHON_PREFERENCE` definida | Python marcado como não instalado |
 | `install.ps1` manda a saída dos instaladores para `Out-Host` | Saída vazando no retorno e sumindo do log |
 | `windows.ps1` não grava `StuckRects3` | Briga com o auto-ocultar do `mac-island-dock` |
 | `windows.ps1` define `PIP_REQUIRE_VIRTUALENV` e `UV_PYTHON_PREFERENCE` | Perder as travas do Python |
