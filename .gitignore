@@ -12,3 +12,5 @@ mcp.json
 node_modules/
 target/
 logs/
+app/dist/
+app/src-tauri/gen/

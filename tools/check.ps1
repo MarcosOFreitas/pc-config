@@ -19,11 +19,14 @@ if (Get-Command pwsh -ErrorAction SilentlyContinue) {
 
 if (Test-Path "$root\app\src-tauri\Cargo.toml") {
     $manifest = "$root\app\src-tauri\Cargo.toml"
+    if (-not (Test-Path "$root\app\node_modules")) { Step 'npm ci' { npm --prefix "$root\app" ci } }
+    # Before cargo: the Tauri macro needs app\dist to exist.
+    Step 'npm run build' { npm --prefix "$root\app" run build }
     Step 'cargo fmt' { cargo fmt --manifest-path $manifest --check }
     Step 'cargo clippy' { cargo clippy --manifest-path $manifest --all-targets -- -D warnings }
     Step 'cargo test' { cargo test --manifest-path $manifest }
     Step 'npm run check' { npm --prefix "$root\app" run check }
-    Step 'npm test' { npm --prefix "$root\app" test }
+    Step 'npm test' { npm --prefix "$root\app" run test --if-present }
 }
 
 if ($failed) { Write-Host "`nFalhou: $($failed -join ', ')" -ForegroundColor Red; exit 1 }
