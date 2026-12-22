@@ -57,8 +57,9 @@ Cortados e por quê:
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
 
 ## App desktop (decidido em 2026-12-22)
-- Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização, Personalização, Programação e Ajustes: `docs/roadmap.md` e `docs/adr/`.
+- Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes: `docs/roadmap.md` e `docs/adr/`.
 - Fases 0 a 4 feitas. A 4 são ajustes pedidos pelo dono: categorias próprias, presets e ponto de restauração, Personalização, Ajustes, prévia do terminal e extensões mais baixadas.
+- Fase 5: desinstalar (com resquícios), extensões removíveis, lista ou blocos, filtros e animações, ícones do relógio, prévia de Nerd Font, Terminal e VS Code em abas separadas.
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
 
 Provado na fase 1 (2026-12-22, modo dev):
@@ -95,6 +96,11 @@ Provado na fase 4 (2026-12-22):
 - No Sandbox, salvar preferências do terminal falhava por causa do `{}` abaixo; corrigido com teste e provado em nova rodada (`shell,programacao`): o alias salvo responde num `pwsh` novo.
 - Visto no Sandbox: o Controle de Aplicativo bloqueia o `zoxide.exe` e o `profile.ps1` mostra o erro ao abrir. Não visto em máquina real.
 
+Provado na fase 5 (2026-12-22):
+- Sandbox (`-Passos desinstalar`): lazygit e 7-Zip instalados, desinstalados por completo, resquícios listados e removidos (Lixeira; chave exportada em `.reg`).
+- App em modo dev, só olhando: lista, blocos, barra de seleção, menu do app, diálogo de desinstalar (cancelado), diálogo de revisão dos resquícios (com dados falsos), prévia da JetBrains Mono, ícones perto do relógio, botões de desinstalar extensão, tema claro.
+- Nada foi desinstalado na máquina do dono. Não testado: desinstalar pelos botões do app, purge de app de choco, npm, uv ou da Store, resquício que precisa de admin, desinstalar extensão, instalar fonte pela tela nova, chave do ícone do relógio.
+
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.
@@ -105,6 +111,8 @@ Armadilhas do app:
 - Script de teste que dirige a interface precisa escolher o elemento pela aba certa: um seletor genérico desligou o auto-ocultar da máquina do dono (religado em seguida).
 - `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
+- O nome que o Windows mostra ("7-Zip") não sai do ID (`7zip.7zip`) e o módulo do winget pode faltar: o `uninstall.ps1` usa a entrada de desinstalação que sumiu.
+- `bind:group` não agrupa entre instâncias de um componente: marcar um app desmarcava o outro.
 - Criar janela dentro de handler de evento trava no Windows: criar em outra thread.
 - `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 
@@ -116,7 +124,7 @@ Armadilhas do app:
 - TODOs no código (`git grep "# TODO"`): elevação com a senha de outra conta grava `HKCU` nela (`engine.ps1`); `--preview` do uv; Store pode exigir conta; o `shell.ps1` reescreve o `settings.json` do Windows Terminal e perde comentários; `vscode.ps1` não desinstala extensões removidas da lista; `windhawk.ps1` ignora subchaves aninhadas de `Settings`.
 - Ideias: instalação automática dos mods do Windhawk (hoje impossível sem a interface).
 - Aba Personalização: o mod `taskbar-tray-system-icon-tweaks` foi descartado antes por conflitar com o `mac-island-dock`. Sem ele, os ícones de sistema ficam desabilitados; o dono decide.
-- Aplicativos ainda lista só o que está no `apps.json`; ver tudo que está instalado (como o UniGetUI) e desinstalar não foram pedidos.
+- Aplicativos lista só o que está no `apps.json`; ver e desinstalar tudo que está instalado (como o UniGetUI) não foi pedido.
 
 ## Como retomar
 ```powershell

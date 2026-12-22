@@ -10,6 +10,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - `shell.ps1` não perde o tamanho da fonte nem estraga nomes acentuados do Windows Terminal.
 
 ### Added
+- App desktop: desinstalar apps (só o desinstalador, ou completa com revisão dos resquícios) e extensões do VS Code.
+- App desktop, aba Aplicativos: lista ou blocos, filtro por estado, barra de ações na seleção e animações curtas.
+- App desktop, aba Terminal: prévia da Nerd Font antes de instalar.
+- App desktop, aba Personalização: ícones perto do relógio com nome, ícone e um desenho do canto da barra.
 - App desktop: categorias próprias (criar, mover, tirar, excluir) e ações em lote por categoria.
 - App desktop, aba Personalização: barra de tarefas, ícones do sistema e da bandeja, área de trabalho e tema.
 - App desktop, aba Ajustes: tema claro ou escuro, tamanho do texto e logos em cinza (opcional). Os ícones da interface não têm cor.
@@ -17,7 +21,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - Prévia do terminal com esquema de cores, fonte, tamanho e prompt; lista das extensões mais baixadas do VS Code.
 - App desktop, aba Aplicativos: lista com ícones e atualizações, busca em várias origens, adicionar por comando, instalar e atualizar em fila (com ou sem admin) e menu na bandeja.
 - `apps.json` aceita `{ "npm": "pacote" }`; `install.ps1 -Item` instala um app só.
-- App desktop, aba Programação: terminal e VS Code.
+- App desktop, abas Terminal e VS Code.
 - WezTerm, Alacritty, Warp e Tabby no `apps.json` como opcionais.
 - App desktop, aba Otimização: ajustes com estado real, aplicar e desfazer.
 - `tweaks.json` passa a ser a lista de ajustes do `debloat.ps1` e do `windows.ps1`.

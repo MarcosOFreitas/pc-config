@@ -2,18 +2,19 @@
 
 Gatilho: novo módulo, integração ou mudança no modo de chamar o motor.
 
-O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. As abas Aplicativos, Otimização, Personalização, Programação e Ajustes funcionam; Ajustes é só da janela e fica no `localStorage` do WebView. A fila de instalação vive no núcleo Rust, porque a janela pode ser fechada no meio.
+O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. As abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes funcionam; Ajustes é só da janela e fica no `localStorage` do WebView. A fila de instalação vive no núcleo Rust, porque a janela pode ser fechada no meio.
 
 ## Componentes
 ```mermaid
 flowchart LR
-    user((Usuário)) --> ui[Interface Svelte<br>Aplicativos, Otimização,<br>Personalização, Programação]
+    user((Usuário)) --> ui[Interface Svelte<br>Aplicativos, Otimização,<br>Personalização, Terminal, VS Code]
     ui --> core[Núcleo Rust<br>bandeja, fila, log]
     core --> engine[Motor PowerShell]
     engine --> pm[winget, choco, uv]
     engine --> win[Registro, serviços, powercfg]
     engine --> dev[Terminal e VS Code]
     engine --> market[Marketplace do VS Code]
+    engine --> fonts[GitHub do Nerd Fonts<br>só a prévia]
     core --> data[(apps.json)]
 ```
 O núcleo fala com o motor por processo: entrada validada, saída em JSON.

@@ -1,4 +1,4 @@
-# Aba Programação
+# Abas Terminal e VS Code
 
 Gatilho: ao alterar configuração de terminal, perfil do PowerShell ou VS Code.
 
@@ -11,6 +11,8 @@ Gatilho: ao alterar configuração de terminal, perfil do PowerShell ou VS Code.
 6. Antes de gravar `settings.json` de um terminal, fazer `.bak`.
 7. A prévia mostra esquema, fonte, tamanho e o prompt real (`oh-my-posh print primary`), antes de salvar. Os comandos de exemplo são fixos.
 8. Esquemas: os do `settings.json` do usuário, mais os de `themes/schemes.json`. `builtin: true` é nome que o Windows Terminal já conhece; os outros são copiados para o `settings.json` quando escolhidos.
+9. Prévia de Nerd Font antes de instalar: o motor baixa um `.ttf` da versão fixada em `terminal.ps1`, só para a fonte escolhida, confere o SHA-256 e guarda em `%LOCALAPPDATA%\pc-config\fonts`. Trocar a versão exige atualizar os hashes.
+10. O tema do prompt é um `select` (mais um campo para outro nome): um `datalist` esconde as opções depois de escolher.
 
 ## VS Code
 1. Ver e instalar extensões de `vscode/extensions.txt`; aplicar e exportar `settings.json` e `keybindings.json`.
@@ -18,6 +20,7 @@ Gatilho: ao alterar configuração de terminal, perfil do PowerShell ou VS Code.
 2. Reusar o `vscode.ps1 -SoConfig`. Aplicar sempre faz `.bak`.
 3. Aplicar e exportar só aparecem depois do diff (`git diff`), com destaque para linhas com cara de segredo, e-mail ou caminho de usuário: o repo é público.
 4. O app não reescreve o `extensions.txt`: é uma lista curta, escolhida à mão.
+6. Desinstalar extensão não pede confirmação (instalar de novo desfaz) e não mexe no `extensions.txt`.
 
 Fora daqui: git, SSH e WSL (`git.ps1`, `wsl.ps1`) até o dono pedir.
 

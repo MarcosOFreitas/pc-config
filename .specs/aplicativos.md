@@ -1,6 +1,6 @@
 # Aba Aplicativos
 
-Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app.
+Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps ou bandeja no app.
 
 ## Lista
 1. Fonte única: `apps.json` (formato em `.specs/apps.md`). Mostrar por categoria, com ícone, nome, origem (winget, Store, choco, uv), versão e estado.
@@ -33,12 +33,26 @@ Gatilho: ao alterar instalação, atualização, lista de apps ou bandeja no app
 5. Alguns instaladores por usuário recusam admin: mostrar o erro e sugerir repetir sem admin.
 6. Mostrar progresso e log de cada item.
 
+## Tela
+1. Lista ou blocos, escolha guardada na janela. Os dois usam a mesma marcação (`AppItem.svelte`); só o CSS muda.
+2. Filtro por estado (todos, instalados, atualizações, faltando). Ação em lote nunca atinge item escondido por filtro ou categoria.
+3. A barra de ações aparece quando há seleção e mostra só o que se aplica. Ações de um app ficam no menu `⋯`.
+4. Animação só em resposta a um clique, curta, e nenhuma quando o Windows pede menos movimento.
+
+## Desinstalar
+1. Pelo próprio gerenciador (`winget`, `choco`, `npm`, `uv`), sempre com confirmação. A entrada continua no `apps.json`.
+2. Duas formas: só desinstalar, ou completa (`purge`), que depois lista o que sobrou. Nada é apagado sem o usuário marcar e confirmar.
+3. Resquício só é procurado depois que a desinstalação deu certo, pelo nome exato do app (nunca por trecho): pasta de programa ou de dados, atalho que ficou sem destino e chave de registro. Nome genérico, pasta usada por outro programa e junção ficam de fora (`uninstall.ps1`, `Test-Leftover`).
+4. Começa marcado só o que é do programa. Configurações, dados e chaves começam desmarcados.
+5. Arquivo vai para a Lixeira; chave de registro é exportada para `%LOCALAPPDATA%\pc-config\backups` antes de apagar.
+6. Limites conhecidos: instalação fora das pastas padrão, pasta com nome diferente do app, serviços, tarefas agendadas e entradas de inicialização não são procurados. Pasta maior que a cota da Lixeira é apagada de vez pelo Windows.
+
 ## Bandeja
 1. Fechar a janela mantém o app na bandeja. A janela é destruída (não só escondida) para liberar o WebView.
 2. Menu: abrir, verificar atualizações, atualizar tudo, atualizar tudo como administrador, sair.
 3. Ícone ou tooltip mostra quantas atualizações existem.
 4. Uma só instância do app.
 
-Fora do escopo até pedido: iniciar com o Windows, desinstalar, fixar versão.
+Fora do escopo até pedido: iniciar com o Windows, fixar versão, listar tudo o que está instalado no PC.
 
 Veja também: `docs/architecture.md`

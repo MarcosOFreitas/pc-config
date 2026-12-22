@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização, Personalização, Programação and Ajustes. The app lives in `app/` and calls `engine.ps1`; the tabs work; a release installer is still missing.
+Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização, Personalização, Terminal, VS Code and Ajustes. The app lives in `app/` and calls `engine.ps1`; the tabs work; a release installer is still missing.
 
 Tamanho: médio
 
@@ -26,6 +26,7 @@ cd app; npm install; npm run tauri dev          # run the app
 - Scripts must run on **Windows PowerShell 5.1** (a fresh machine has no pwsh yet). No `??`, `?.`, ternary, `-AsHashtable`. Only `profile.ps1` is pwsh-only.
 - Every script is idempotent: skip what is already installed/configured; back up a user file as `.bak` before overwriting it.
 - Windows tweaks live only in `tweaks.json` (format in `.specs/otimizacao.md`); `debloat.ps1` and `windows.ps1` apply them through `tweaks.ps1`.
+- Uninstall leftovers are found and removed only by `uninstall.ps1`; every removal passes `Test-Leftover` and goes to the Recycle Bin (registry keys are exported first).
 - Choices of the Personalização tab are the `settings` list of `tweaks.json`; only `personalize.ps1` reads and writes them.
 - `apps.json` is rewritten only by `catalog.rs`; keep its one-entry-per-line layout (a test compares byte for byte).
 - Terminal preferences and Windows Terminal edits go through `terminal.ps1`; `profile.ps1` reads `%APPDATA%\pc-config\terminal.json` with it.

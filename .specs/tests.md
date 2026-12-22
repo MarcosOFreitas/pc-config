@@ -40,6 +40,8 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | Escolhas da Personalização: só valor listado, mod ausente não é escrito, auto-ocultar sobrevive ao reinício do Explorer | Opção perdida ou gravada onde não vale |
 | Esquema de cores e tamanho vão para o `settings.json` sem perder o resto da fonte; tema inválido é recusado | Prévia que grava ou executa o que não devia |
 | `app/tests/ansi.test.ts` (`npm test`): cores do prompt na prévia | Prévia ilegível |
+| Resquícios: só nome exato; genérico, em uso, junção ou fora das pastas conhecidas é recusado, também na remoção | Apagar o que não é do app desinstalado |
+| Ícones da bandeja só de programas que existem; GUIDs de pasta resolvidos | Lista cheia de versões antigas |
 | `cargo test`: o `apps.json` é regravado byte a byte e as operações de categoria | Edição que estraga a lista |
 | `vscode-diff` aponta chave e `vscode-apply` guarda `.bak` (`APPDATA` temporário) | Segredo no repo público; configuração perdida |
 | Aplicar, detectar e desfazer em chaves de teste | Desfazer que não restaura o valor anterior |

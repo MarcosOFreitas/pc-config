@@ -13,6 +13,8 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 
 **Fase 4, ajustes pedidos pelo dono** (2026-12-22). Categorias próprias, presets e ponto de restauração, aba Personalização (`.specs/personalizacao.md`), aba Ajustes, prévia do terminal, extensões mais baixadas.
 
+**Fase 5, pedidos do dono depois de usar** (2026-12-22). Desinstalar (com resquícios), extensões removíveis, lista ou blocos, filtros e animações, ícones do relógio claros, prévia de Nerd Font, abas Terminal e VS Code.
+
 ## Agora
 **Distribuição:** instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
 
@@ -26,5 +28,6 @@ timeline
     Fase 2 : Otimização
     Fase 3 : Programação
     Fase 4 : Personalização e ajustes
+    Fase 5 : Desinstalação e tela de apps
     Depois : instalador
 ```

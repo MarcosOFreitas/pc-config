@@ -11,6 +11,8 @@ Gatilho: ao chamar processo, elevar privilégio, ler entrada do usuário, adicio
 7. O app roda sem admin. Só a ação que precisa é elevada (UAC), em um processo que aceita apenas ações conhecidas.
 8. A interface só carrega arquivos locais. CSP restrita no `tauri.conf.json`; comandos Tauri liberados um a um.
 9. Riscos conhecidos: o `terminal.json` (pasta do usuário) vira código no `profile.ps1`, inclusive em pwsh elevado, como o próprio `$PROFILE`; elevar com a senha de outra conta grava os ajustes de `HKCU` naquela conta; os scripts ficam em pasta gravável pelo usuário e rodam elevados, como hoje. Outro processo do mesmo usuário poderia alterá-los antes do UAC.
-10. Dependência nova: versão fixada no lockfile e motivo no commit. Rodar `cargo audit` e `npm audit` antes de release.
+10. Remover resquício: a lista fica em arquivo do usuário e a remoção pode rodar elevada, então `Test-Leftover` confere de novo cada item (filho direto ou `fabricante\app` de uma pasta conhecida, nome não genérico, não é junção, não está em uso por outro programa). Da interface só chega o id. Um processo do mesmo usuário que altere a lista consegue, no máximo, mandar para a Lixeira outra pasta dessas, e depois de um UAC.
+11. O que o app baixa sozinho (fonte da prévia) tem versão fixada e hash conferido.
+12. Dependência nova: versão fixada no lockfile e motivo no commit. Rodar `cargo audit` e `npm audit` antes de release.
 
 Veja também: `docs/architecture.md`
