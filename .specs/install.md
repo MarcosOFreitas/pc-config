@@ -7,11 +7,12 @@ Instalar os apps de `apps.json` numa máquina nova, sem interação.
 
 ## Requisitos
 - Roda como administrador, no Windows PowerShell 5.1 ou 7.
-- Para cada entrada, tenta em ordem: `uv` > `winget` > `choco`. Passa para o próximo só se o anterior falhar.
+- Para cada entrada, tenta em ordem: `uv` > `npm` > `winget` > `choco`. Passa para o próximo só se o anterior falhar.
+- `-Item manager:id` instala um app só, com ou sem admin (usado pelo app). Usa a entrada do `apps.json`, se houver, para ter o fallback; ID fora do padrão é recusado.
 - `uv: "python"` instala o interpretador (`uv python install --default`); outro valor usa `uv tool install`.
 - Sem winget no PATH (Sandbox, LTSC): avisa e usa só o choco; entradas sem `choco` falham. Se o winget falha (ex.: código 1618, MSI ocupado), cai no choco.
 - `$ErrorActionPreference = 'Continue'` e resultado pelo `$LASTEXITCODE` (no 5.1, stderr redirecionado é fatal sob `Stop`). A saída dos instaladores vai para `Out-Host`, senão vaza no retorno de `Install-App` e some do log. Falha ao instalar o Chocolatey vira erro só daquele app.
-- IDs da Microsoft Store (`9` + 11 caracteres) usam `--source msstore`.
+- IDs da Microsoft Store (`9` + 11 caracteres ou `XP` + 12) usam `--source msstore`.
 - App já instalado é pulado (`winget list --exact`).
 - Chocolatey é instalado sozinho só quando a primeira entrada precisa dele.
 - `-Categoria` limita às categorias pedidas.

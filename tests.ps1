@@ -36,7 +36,7 @@ foreach ($n in 'install', 'vscode', 'git', 'wsl', 'engine') {
 
 # Native output inside Install-App must go to the host: left in the pipeline it pollutes the
 # function's return value (so a failure may not be counted) and never reaches the log.
-$leaky = Select-String -Path "$PSScriptRoot\install.ps1" -Pattern '(winget @|choco install|uv python install|uv tool install)' | Where-Object { $_.Line -notmatch 'Out-Host' -and $_.Line.TrimStart() -notmatch '^#' }
+$leaky = Select-String -Path "$PSScriptRoot\install.ps1" -Pattern '(winget @|choco install|npm\.cmd install|uv python install|uv tool install)' | Where-Object { $_.Line -notmatch 'Out-Host' -and $_.Line.TrimStart() -notmatch '^#' }
 Assert (-not $leaky) 'install.ps1 sends native installer output to Out-Host'
 
 # Python packages only through uv: pip refuses to install outside a venv (even with
@@ -116,6 +116,25 @@ Assert (($expected -gt 0) -and ($got -eq $expected)) "engine.ps1 list returns al
 
 $probe = @(& $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action probe | ForEach-Object { $_ | ConvertFrom-Json })
 Assert (($probe.Count -eq 6) -and $probe[-1].done) 'engine.ps1 probe reports 5 steps and done'
+
+# Store ids also start with XP: treated as winget-source ids they never install.
+foreach ($n in 'install', 'engine') {
+    Assert (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'XP\[A-Z0-9\]\{12\}' -Quiet) "$n.ps1 sends XP store ids to msstore"
+}
+
+# Ids and search terms reach native tools: anything outside the pattern must be refused.
+# Nothing is installed or searched here, the refusal comes first.
+foreach ($case in @(
+        @('-Action', 'install', '-Items', 'winget:a;calc'),
+        @('-Action', 'update', '-Items', 'npm:x&calc'),
+        @('-Action', 'update', '-Items', 'scoop:git'),
+        @('-Action', 'search', '-Source', 'npm', '-Query', 'a&calc'),
+        @('-Action', 'search', '-Source', 'npm', '-Query', '--registry=x'))) {
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" @case | Out-String
+    Assert (($LASTEXITCODE -eq 1) -and ($out -match '"error"')) "engine.ps1 refuses $($case[-1])"
+}
+& $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item 'winget:a;calc' *> $null
+Assert ($LASTEXITCODE -eq 1) 'install.ps1 refuses an invalid -Item'
 
 if ($failed) { Write-Host "`n$failed falha(s)" -ForegroundColor Red; exit 1 }
 Write-Host "`nTudo ok" -ForegroundColor Green

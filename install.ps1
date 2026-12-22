@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
   Installs apps from apps.json.
-  Order per entry: "uv" (Python tools/interpreter) > "winget" > "choco" (fallback).
+  Order per entry: "uv" (Python tools/interpreter) > "npm" > "winget" > "choco" (fallback).
 .EXAMPLE
   .\install.ps1                          # all categories (admin)
   .\install.ps1 -Categoria Dev,Terminal  # selected categories (admin)
+  .\install.ps1 -Item winget:Git.Git     # one app (used by the desktop app; admin optional)
   .\install.ps1 -Exportar                # list installed winget apps missing from apps.json
 #>
-param([string[]]$Categoria, [switch]$Exportar)
+param([string[]]$Categoria, [switch]$Exportar, [string]$Item)
 # Not 'Stop': in Windows PowerShell 5.1 any stderr text from uv/winget/choco would abort the script.
 # Native results are checked through $LASTEXITCODE instead.
 $ErrorActionPreference = 'Continue'
@@ -27,7 +28,11 @@ if ($Exportar) {
 }
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)  # language independent
-if (-not $admin) { Write-Host 'x Rode como administrador.' -ForegroundColor Red; exit 1 }
+# A single item runs without admin too: the desktop app lets the user choose.
+if (-not $admin -and -not $Item) { Write-Host 'x Rode como administrador.' -ForegroundColor Red; exit 1 }
+if ($Item -and $Item -notmatch '^(winget|choco|uv):[A-Za-z0-9][A-Za-z0-9._+-]*\z|^npm:(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*\z') {
+    Write-Host 'x Item invalido (use manager:id).' -ForegroundColor Red; exit 1
+}
 
 function Update-SessionPath {
     $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -48,7 +53,7 @@ $hasWinget = [bool](Get-Command winget -ErrorAction SilentlyContinue)
 if (-not $hasWinget) { Write-Host '! winget ausente: usando so o choco (apps sem entrada choco vao falhar)' -ForegroundColor Yellow }
 
 function Install-App($app) {
-    $name = if ($app.nome) { $app.nome } elseif ($app.uv) { $app.uv } elseif ($app.winget) { $app.winget } else { $app.choco }
+    $name = @($app.nome, $app.uv, $app.npm, $app.winget, $app.choco) -ne $null | Select-Object -First 1
 
     if ($app.uv) {
         Update-SessionPath  # uv may have been installed earlier in this run
@@ -59,10 +64,16 @@ function Install-App($app) {
         if ($app.uv -eq 'python') { uv python install --default --preview | Out-Host } else { uv tool install $app.uv | Out-Host }
         if ($LASTEXITCODE -eq 0) { Write-Host "  + $name (uv)" -ForegroundColor Green; return $true }
     }
+    if ($app.npm) {
+        Update-SessionPath  # Node may have been installed earlier in this run
+        if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { Write-Host "  x $name (npm ausente)" -ForegroundColor Red; return $false }
+        npm.cmd install -g $app.npm | Out-Host
+        if ($LASTEXITCODE -eq 0) { Write-Host "  + $name (npm)" -ForegroundColor Green; return $true }
+    }
     if ($app.winget -and $hasWinget) {
-        # Store IDs (9XXXXXXXXXXX) live in the msstore source.
+        # Store IDs (9XXXXXXXXXXX or XPXXXXXXXXXXXX) live in the msstore source.
         # TODO: msstore installs may fail without a Microsoft account signed in to the Store.
-        $source = if ($app.winget -match '^9[A-Z0-9]{11}$') { 'msstore' } else { 'winget' }
+        $source = if ($app.winget -match '^(9[A-Z0-9]{11}|XP[A-Z0-9]{12})$') { 'msstore' } else { 'winget' }
         winget list --id $app.winget --exact --source $source --accept-source-agreements *> $null
         if ($LASTEXITCODE -eq 0) { Write-Host "  = $name (ja instalado)" -ForegroundColor DarkGray; return $true }
         $wingetArgs = @('install', '--id', $app.winget, '--exact', '--source', $source, '--silent',
@@ -80,13 +91,23 @@ function Install-App($app) {
 }
 
 $apps = Get-Content "$PSScriptRoot\apps.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+
+if ($Item) {
+    $manager, $id = $Item -split ':', 2
+    # The apps.json entry carries the choco fallback; a search result may not be in the list.
+    $app = @($apps.PSObject.Properties.Value) | ForEach-Object { $_ } | Where-Object { $_.$manager -eq $id } | Select-Object -First 1
+    if (-not $app) { $app = [pscustomobject]@{ $manager = $id } }
+    $ok = try { Install-App $app } catch { Write-Host "  x $_" -ForegroundColor Red; $false }
+    if ($ok) { exit 0 } else { exit 1 }
+}
+
 $failed = @()
 foreach ($cat in $apps.PSObject.Properties) {
     if ($Categoria -and $cat.Name -notin $Categoria) { continue }
     Write-Host "==> $($cat.Name)" -ForegroundColor Cyan
     foreach ($app in $cat.Value) {
         $ok = try { Install-App $app } catch { Write-Host "  x $_" -ForegroundColor Red; $false }
-        if (-not $ok) { $failed += @($app.nome, $app.uv, $app.winget, $app.choco) -ne $null | Select-Object -First 1 }
+        if (-not $ok) { $failed += @($app.nome, $app.uv, $app.npm, $app.winget, $app.choco) -ne $null | Select-Object -First 1 }
     }
 }
 Update-SessionPath

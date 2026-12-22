@@ -6,13 +6,16 @@ Gatilho: ao alterar `engine.ps1` ou os comandos Tauri que o chamam.
 Motor do app (`app/`): o Rust chama o script no Windows PowerShell 5.1 e lê um objeto JSON por linha.
 
 ## Requisitos
-- Ações fechadas por `ValidateSet`: `list` (apps do `apps.json` com estado, versão e atualização) e `probe` (teste de elevação, não muda nada).
-- `-Admin` roda a ação elevada em um filho; o pai repassa o progresso lendo `%LOCALAPPDATA%\pc-config\logs\probe-<pid>.jsonl`. `-LogFile` só aceita esse padrão.
-- `ErrorActionPreference = 'Continue'` (chama `choco` e `uv`).
+- Ações fechadas por `ValidateSet`: `list` (apps do `apps.json` com estado, versão e atualização), `search` (`-Source winget|msstore|choco|npm|pypi -Query`), `icons` (data URI por `manager:id`), `install` e `update` (`-Items "manager:id,manager:id"`, em fila), `module` (baixa o `Microsoft.WinGet.Client`) e `probe` (teste de elevação, não muda nada).
+- IDs e termo de busca são validados antes de tudo; fora do padrão sai com `{"error": ...}` e código 1.
+- `install` chama `install.ps1 -Item` (mesma ordem e fallback); `update` chama `winget upgrade`, `choco upgrade`, `npm install -g pkg@latest` ou `uv tool upgrade`.
+- npm: instalados lidos das pastas de pacote e busca pela API do registry. O `--json` do `npm` pode sair corrompido (`***`).
+- `-Admin` (`install`, `update`, `probe`) roda em um filho elevado; o pai repassa o progresso lendo `%LOCALAPPDATA%\pc-config\logs\job-<pid>.jsonl`. `-LogFile` só aceita esse padrão.
+- `ErrorActionPreference = 'Continue'` (chama `choco`, `uv` e `npm`).
 - Sem o módulo `Microsoft.WinGet.Client`: `module = false` e estado desconhecido para apps do winget.
 - Segurança em `.specs/security.md`.
 
 ## Status de teste
-`tests.ps1`: `list` devolve todos os apps; `probe` sem admin. Elevação testada à mão (ver `status.md`).
+`tests.ps1`: `list` devolve todos os apps; `probe` sem admin; entradas inválidas recusadas. Busca, ícones, fila e elevação testadas à mão (ver `status.md`). `module` nunca rodou pelo app.
 
 Veja também: `docs/architecture.md`
