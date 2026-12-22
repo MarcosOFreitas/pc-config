@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; the Aplicativos tab works, Otimização and Programação are not written yet.
+Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; the Aplicativos and Otimização tabs work, Programação is not written yet.
 
 Tamanho: médio
 
@@ -19,12 +19,13 @@ cd app; npm install; npm run tauri dev          # run the app
 ## Workflow
 - The user does `git push`; commit only (one commit per logical group, type prefix, body explains why). Never push, open a PR or delete a branch unasked.
 - When a script behavior that only a clean Windows can show changes (install, bootstrap, shell, vscode, windows), run `.\sandbox.ps1` (details in `.specs/sandbox.md`). It cannot cover the Microsoft Store, WSL/Docker or Windhawk.
-- Say honestly what was and was not run; never call something "done" without the command that proves it. `windows.ps1`, `git.ps1` and `wsl.ps1` have never run end to end.
+- Say honestly what was and was not run; never call something "done" without the command that proves it. `git.ps1` and `wsl.ps1` have never run end to end; `windows.ps1` only in the Sandbox.
 - `windhawk/mods.json` and `vscode/` come from the owner's machine (`-Exportar`): never invent entries by hand, and review the diff because the repo is public.
 
 ## Rules
 - Scripts must run on **Windows PowerShell 5.1** (a fresh machine has no pwsh yet). No `??`, `?.`, ternary, `-AsHashtable`. Only `profile.ps1` is pwsh-only.
 - Every script is idempotent: skip what is already installed/configured; back up a user file as `.bak` before overwriting it.
+- Windows tweaks live only in `tweaks.json` (format in `.specs/otimizacao.md`); `debloat.ps1` and `windows.ps1` apply them through `tweaks.ps1`.
 - App list lives only in `apps.json`. Order per entry: `uv` > `winget` > `choco`. Store IDs (`9XXXXXXXXXXX`) use `--source msstore`.
 - Python tools and interpreter go through `uv`, never pip/winget Python. `windows.ps1` enforces it with `PIP_REQUIRE_VIRTUALENV=1` and `UV_PYTHON_PREFERENCE=only-managed`.
 - `profile.ps1` is loaded from `$PROFILE` by path: do not move or rename it.

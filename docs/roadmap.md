@@ -7,9 +7,9 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 
 **Fase 1, aba Aplicativos** (2026-12-22). Busca em várias origens, ícones, instalar, atualizar (um ou lote, com ou sem admin), adicionar por comando ou pela busca, menu da bandeja. Regras em `.specs/aplicativos.md`.
 
-## Agora
-**Fase 2, aba Otimização.** Extrair `tweaks.json` de `debloat.ps1` e `windows.ps1`, com detectar e desfazer. Regras em `.specs/otimizacao.md`.
+**Fase 2, aba Otimização** (2026-12-22). `tweaks.json` extraído de `debloat.ps1` e `windows.ps1`, com detectar, aplicar e desfazer. Regras em `.specs/otimizacao.md`.
 
+## Agora
 **Fase 3, aba Programação.** Terminal e VS Code. Regras em `.specs/programacao.md`.
 
 ## Mais tarde

@@ -11,14 +11,14 @@ Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback ch
 
 | Script | Testado | Não testado |
 |---|---|---|
-| `tests.ps1` | PowerShell 5.1 e 7: sintaxe, regras do repo, restauração do Windhawk em chaves do HKCU | — |
+| `tests.ps1` | PowerShell 5.1 e 7: sintaxe, regras do repo, restauração do Windhawk e aplicar/desfazer ajustes em chaves do HKCU (`powercfg` falso) | — |
 | `install.ps1` | Sandbox limpo (rodada 3): 44 apps; fallback pro choco (Node, Git LFS, Docker); `-Exportar` na máquina do dono | Apps da Store (o Sandbox não tem Store: Wintoys, WhatsApp, Netflix, Disney+, Prime Video, Apple TV falham lá) |
 | `vscode.ps1` | Sandbox limpo: 20 extensões e configs; máquina do dono; outra máquina real | — |
 | `shell.ps1`, `profile.ps1` | Sandbox; máquina do dono (`-SoPerfil`); outra máquina real | Tema visual só conferido pelo dono |
-| `debloat.ps1` | Sandbox sem erro (lá não há UCPD); outra máquina real (a 1ª versão deu erros do UCPD, depois corrigidos com `Set-Reg`) | A versão corrigida não rodou de novo numa máquina real |
+| `debloat.ps1` | Sandbox sem erro, já lendo o `tweaks.json` (lá não há UCPD nem apps da Store para remover); outra máquina real (versão anterior) | A versão atual em máquina real; remoção de app pelo `tweaks.ps1` |
 | `bootstrap.ps1` | Sandbox (copia local, `-Passos`); seleção de passos | `irm \| iex` pela URL pública; `-Destino` num PC já configurado |
 | `windhawk.ps1` | `-Exportar` e `-WhatIf` contra o Windhawk real; restauração dos 367 valores em chaves do HKCU (`tests.ps1`) | Windows limpo; escrita real em `HKLM` com admin não confirmada (o dono aplicou mudanças, mas não se sabe se pelo script ou pela interface do Windhawk) |
-| `windows.ps1` | Só sintaxe, regras do `tests.ps1` e o trecho das variáveis do Python, rodado à mão | **Nunca executado por inteiro** em nenhuma máquina |
+| `windows.ps1` | Sandbox sem erro, depois do `debloat.ps1`; o trecho das variáveis do Python, rodado à mão | Máquina real; troca de idioma e teclado |
 | `git.ps1` | Só sintaxe | **Nunca executado** (pede nome, e-mail e login no GitHub) |
 | `wsl.ps1` | Só sintaxe | **Nunca executado** (o Sandbox não tem virtualização aninhada) |
 | `sandbox.ps1` | Rodadas 1–3 completas | `-Categoria` e `-InstalarAntes`: só a geração do script foi validada, nenhuma rodada curta foi lançada |
@@ -58,7 +58,7 @@ Cortados e por quê:
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
-- Fases 0 e 1 feitas: aba Aplicativos com busca, adicionar, instalar, atualizar, ícones e bandeja. Próximo passo: fase 2 (Otimização).
+- Fases 0, 1 e 2 feitas: abas Aplicativos e Otimização. Próximo passo: fase 3 (Programação).
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
 
 Provado na fase 1 (2026-12-22, modo dev):
@@ -75,6 +75,13 @@ Provado em 2026-12-22 na máquina do dono, app em modo dev (`npm run tauri dev`)
 - Não testado: build de release, instalador, máquina limpa.
 - Nessa sessão, winget não reconhecia lazygit, zoxide, eza, bat, fd, fzf e jq; o app mostra o que o winget responde.
 
+Provado na fase 2 (2026-12-22):
+- Sandbox (`.\sandbox.ps1 -Passos tweaks`): 49 de 49 aplicados e detectados; 28 de 28 com desfazer voltaram ao estado anterior.
+- No app em modo dev: estado real (35 de 49 na máquina do dono) e aviso antes de remover app. Nada foi aplicado nessa máquina.
+- Não testado: aplicar ou desfazer pelo botão do app (UAC), remover app de verdade (o Sandbox não tem apps da Store), ponto de restauração criado com sucesso.
+- O Sandbox achou dois erros no desfazer de energia (valor gravado no plano errado; padrão escrito sobre o que nunca foi aplicado), os dois com teste.
+- Máquina do dono: o `debloat.ps1` antigo criava um plano "Desempenho Máximo" por execução; há cerca de 15 cópias (`powercfg /list`). O atual não cria mais; as antigas não foram apagadas.
+
 Armadilhas do app:
 - `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
@@ -82,12 +89,12 @@ Armadilhas do app:
 - `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 
 ## Pendências e próximos passos
-- Rodar `windows.ps1` (cabe no Sandbox: `.\sandbox.ps1 -Passos windows`) e, depois, numa máquina real.
+- Rodar `windows.ps1` numa máquina real.
 - Rodar `git.ps1` e `wsl.ps1` numa máquina real, separados, na primeira formatação.
 - Testar os apps da Store e o `bootstrap.ps1` via `irm | iex` com a URL pública.
 - Rodar uma rodada curta do Sandbox: `-Passos install,vscode -Categoria Midia -InstalarAntes Microsoft.VisualStudioCode`.
-- TODOs no código (`git grep "# TODO"`): `debloat.ps1` sem script de desfazer; `--preview` do uv; Store pode exigir conta; o `shell.ps1` reescreve o `settings.json` do Windows Terminal e perde comentários; `vscode.ps1` não desinstala extensões removidas da lista; `windhawk.ps1` ignora subchaves aninhadas de `Settings`.
-- Ideias: script de desfazer para `debloat`/`windows`; instalação automática dos mods do Windhawk (hoje impossível sem a interface).
+- TODOs no código (`git grep "# TODO"`): elevação com a senha de outra conta grava `HKCU` nela (`engine.ps1`); `--preview` do uv; Store pode exigir conta; o `shell.ps1` reescreve o `settings.json` do Windows Terminal e perde comentários; `vscode.ps1` não desinstala extensões removidas da lista; `windhawk.ps1` ignora subchaves aninhadas de `Settings`.
+- Ideias: instalação automática dos mods do Windhawk (hoje impossível sem a interface).
 
 ## Como retomar
 ```powershell
