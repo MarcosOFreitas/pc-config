@@ -20,22 +20,40 @@
   let fontSize = $state(12)
   let prompt = $state('')
   let promptError = $state('')
+  let drawing = $state(false)
+  let otherTheme = $state('')
+  let savedTheme = $state('')
+  const themes = ['atomic', 'jandedobbeleer', 'paradox', 'powerlevel10k_rainbow', 'catppuccin_mocha']
 
   const shownScheme = $derived(
     info?.schemes.find((s) => s.name === scheme) ?? info?.schemes.find((s) => s.name === 'Campbell'),
   )
 
+  // The saved theme stays in the list after trying others.
+  const extraThemes = $derived([...new Set([savedTheme, prefs?.theme ?? ''])].filter((t) => t && !themes.includes(t)))
+
   async function loadPrompt() {
     promptError = ''
+    drawing = true
     const theme = prefs?.theme ?? ''
+    // oh-my-posh takes seconds: an answer for a theme no longer chosen is dropped.
     try {
       const answer = await invoke<{ ansi: string }>('terminal_prompt', { theme })
-      // The field may have changed while oh-my-posh was running.
-      if (theme === prefs?.theme) prompt = answer.ansi
+      if (theme !== prefs?.theme) return
+      prompt = answer.ansi
     } catch (e) {
+      if (theme !== prefs?.theme) return
       prompt = ''
       promptError = String(e)
     }
+    drawing = false
+  }
+
+  function useOtherTheme() {
+    if (!prefs || !otherTheme.trim()) return
+    prefs.theme = otherTheme.trim()
+    otherTheme = ''
+    loadPrompt()
   }
   let newFont = $state('CascadiaCode')
 
@@ -43,6 +61,7 @@
     error = ''
     try {
       info = await invoke<TerminalState>('terminal_state')
+      savedTheme = info.prefs.theme
       // A font installed just now must not throw away what is being edited.
       if (!prefs) {
         prefs = info.prefs
@@ -128,6 +147,7 @@
       {#if shownScheme}
         <TerminalPreview scheme={shownScheme} {font} size={fontSize || 12} {prompt} prediction={prefs.prediction} />
       {/if}
+      {#if drawing}<p class="muted" role="status">Desenhando o prompt…</p>{/if}
       {#if promptError}<p class="error">Prompt não desenhado: {promptError}</p>{/if}
       {#if info.wt}
         <div class="row" role="group" aria-label="Esquema de cores">
@@ -153,16 +173,31 @@
           <input type="number" min="6" max="72" bind:value={fontSize} />
         </label>
       {/if}
+      <!-- A select, not a datalist: a datalist only offers what matches the name already typed. -->
       <label>
         Tema do prompt (Oh My Posh)
-        <input bind:value={prefs.theme} onchange={loadPrompt} list="themes" placeholder="padrão: amro (do repo)" />
+        <select bind:value={prefs.theme} onchange={loadPrompt}>
+          <option value="">padrão: amro (do repo)</option>
+          {#each extraThemes as theme}<option value={theme}>{theme}</option>{/each}
+          {#each themes as theme}<option value={theme}>{theme}</option>{/each}
+        </select>
       </label>
-      <datalist id="themes">
-        {#each ['atomic', 'jandedobbeleer', 'paradox', 'powerlevel10k_rainbow', 'catppuccin_mocha'] as theme}
-          <option value={theme}></option>
-        {/each}
-      </datalist>
-      <small class="muted">Nome de tema do Oh My Posh (pode baixar na primeira vez) ou caminho de um .omp.json.</small>
+      <label>
+        Outro tema
+        <input
+          bind:value={otherTheme}
+          onchange={useOtherTheme}
+          onkeydown={(event) => {
+            // Enter applies the name; it must not save the whole form.
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              useOtherTheme()
+            }
+          }}
+          placeholder="nome ou caminho de um .omp.json"
+        />
+      </label>
+      <small class="muted">Um tema novo do Oh My Posh pode ser baixado na primeira vez.</small>
     </section>
 
     <section class="card">

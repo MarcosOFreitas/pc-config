@@ -100,6 +100,8 @@ Armadilhas do app:
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.
 - Matar o `explorer.exe` perde a troca de auto-ocultar.
 - `settings.svelte.ts` e `Settings.svelte` colidem no Windows (maiúsculas).
+- `datalist` só oferece o que combina com o texto do campo: depois de escolher, as outras opções somem. Para lista fixa, usar `select`.
+- "Ícones sem cor" vale para os ícones da interface; logos dos apps ficam coloridos.
 - Script de teste que dirige a interface precisa escolher o elemento pela aba certa: um seletor genérico desligou o auto-ocultar da máquina do dono (religado em seguida).
 - `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
