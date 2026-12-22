@@ -24,7 +24,7 @@ foreach ($f in $scripts | Where-Object Name -ne 'tests.ps1') {
 
 # The mac-island-dock Windhawk mod switches Windows' taskbar auto-hide on and off itself;
 # a permanent registry auto-hide would fight it.
-Assert (-not (Select-String -Path "$PSScriptRoot\windows.ps1" -Pattern 'StuckRects3' -Quiet)) 'windows.ps1 leaves taskbar auto-hide to the Windhawk mod'
+Assert (-not (Select-String -Path "$PSScriptRoot\windows.ps1", "$PSScriptRoot\tweaks.json" -Pattern 'StuckRects3' -Quiet)) 'windows.ps1 leaves taskbar auto-hide to the Windhawk mod'
 
 # Windows PowerShell 5.1 turns stderr text of a native command into a terminating error when
 # stderr is redirected (`2>&1`, `*>`, logging) and $ErrorActionPreference is 'Stop' (uv prints
@@ -41,8 +41,10 @@ Assert (-not $leaky) 'install.ps1 sends native installer output to Out-Host'
 
 # Python packages only through uv: pip refuses to install outside a venv (even with
 # --break-system-packages) and uv never picks a system Python.
+$tweaks = (Get-Content "$PSScriptRoot\tweaks.json" -Raw -Encoding UTF8 | ConvertFrom-Json).tweaks
+$windowsEnv = @($tweaks | Where-Object { $_.scripts -contains 'windows' } | ForEach-Object { $_.env.name })
 foreach ($v in 'PIP_REQUIRE_VIRTUALENV', 'UV_PYTHON_PREFERENCE') {
-    Assert (Select-String -Path "$PSScriptRoot\windows.ps1" -Pattern $v -Quiet) "windows.ps1 sets $v"
+    Assert ($windowsEnv -contains $v) "windows.ps1 sets $v"
 }
 
 # Public repo: no machine-specific user paths in any script (tests.ps1 itself excluded).
@@ -51,7 +53,62 @@ foreach ($f in $scripts | Where-Object Name -ne 'tests.ps1') {
 }
 
 # UCPD (Windows 11 24H2+) blocks any write to TaskbarDa with "unauthorized operation".
-Assert (-not (Select-String -Path "$PSScriptRoot\debloat.ps1" -Pattern 'TaskbarDa' -Quiet)) 'debloat.ps1 does not write TaskbarDa'
+Assert (-not (Select-String -Path "$PSScriptRoot\debloat.ps1", "$PSScriptRoot\tweaks.json" -Pattern 'TaskbarDa' -Quiet)) 'debloat.ps1 does not write TaskbarDa'
+
+# tweaks.json: ids are command arguments, and every entry must say what it is and do something.
+$bad = @($tweaks | Where-Object { $_.id -notmatch '^[a-z0-9-]+\z' -or -not $_.title -or -not $_.description -or -not $_.category -or
+        -not ($_.registry -or $_.services -or $_.appx -or $_.env -or $_.power -or $_.plan) })
+Assert (($tweaks.Count -gt 0) -and ($bad.Count -eq 0)) "tweaks.json entries are complete ($($bad.id -join ', '))"
+Assert (@($tweaks.id | Sort-Object -Unique).Count -eq $tweaks.Count) 'tweaks.json ids are unique'
+
+# Every run of the old debloat.ps1 created one more "Ultimate Performance" copy.
+Assert (Select-String -Path "$PSScriptRoot\tweaks.ps1" -Pattern 'duplicatescheme \$UltimateTemplate \$OurPlan' -Quiet) 'the power plan copy has a fixed id'
+
+# Windows PowerShell 5.1 reads UTF-8 without BOM as ANSI: accented names came out broken.
+foreach ($n in 'engine', 'install') {
+    $reads = @(Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'Get-Content .*apps\.json')
+    Assert (($reads.Count -gt 0) -and -not ($reads | Where-Object { $_.Line -notmatch '-Encoding UTF8' })) "$n.ps1 reads apps.json as UTF-8"
+}
+
+# Apply, detect and undo on scratch keys (HKCU, no admin): undo restores what was there before.
+. "$PSScriptRoot\tweaks.ps1"
+$scratch = 'HKCU:\Software\PcConfigTests\Tweak'
+$backup = Join-Path $env:TEMP 'pc-config-tests\backup.json'
+Set-Reg $scratch old 5
+$sample = [pscustomobject]@{ id = 'sample'; registry = @(
+        [pscustomobject]@{ path = $scratch; name = 'old'; value = 1 }
+        [pscustomobject]@{ path = $scratch; name = 'new'; value = 'x'; type = 'String' }
+        [pscustomobject]@{ path = "$scratch\Sub"; name = '(default)'; value = ''; type = 'String'; removeKey = "$scratch\Sub" }
+    )
+}
+Assert ((Test-Tweak $sample) -eq $false) 'a tweak that is not applied is detected'
+Assert ((Invoke-Tweak $sample 'apply' $backup) -eq 'ok' -and (Test-Tweak $sample) -eq $true) 'apply makes the tweak detected'
+Assert ((Invoke-Tweak $sample 'apply' $backup) -eq 'ja') 'applying twice does nothing'
+$null = Invoke-Tweak $sample 'undo' $backup
+$key = Get-Item -LiteralPath $scratch
+Assert (((Get-RegValue $scratch 'old') -eq 5) -and ($key.GetValueNames() -notcontains 'new') -and -not (Test-Path "$scratch\Sub")) 'undo restores the old value and removes what apply created'
+
+# Undo of something that is neither applied nor saved must not write the Windows default.
+Set-Reg $scratch old 7
+Assert ((Invoke-Tweak $sample 'undo' $backup) -eq 'nada' -and (Get-RegValue $scratch 'old') -eq 7) 'undo leaves alone what was never applied'
+Remove-Item 'HKCU:\Software\PcConfigTests', (Split-Path $backup) -Recurse -ErrorAction SilentlyContinue
+
+# Power values belong to one plan. With the plan switched in the same batch, undo wrote the values
+# read from the new plan into the old one. powercfg is faked: nothing changes on the machine.
+$script:active = 'aaaaaaaa-0000-0000-0000-000000000000'
+$script:calls = @()
+function powercfg {
+    $script:calls += "$args"
+    if ($args[0] -eq '/getactivescheme') { "GUID: $script:active" }
+    if ($args[0] -eq '/qh') { '0x00000384'; '0x00000000' }   # AC 900, DC 0
+}
+$power = [pscustomobject]@{ id = 'sample-power'; power = @([pscustomobject]@{ subgroup = 'S'; setting = 'T'; value = 0; default = 1800 }) }
+$null = Invoke-Tweak $power 'apply' $backup
+$script:active = 'bbbbbbbb-0000-0000-0000-000000000000'
+$null = Invoke-Tweak $power 'undo' $backup
+Assert ($script:calls -contains '/setacvalueindex aaaaaaaa-0000-0000-0000-000000000000 S T 900') 'undo writes a power value back to the plan it was read from'
+Remove-Item function:powercfg
+Remove-Item (Split-Path $backup) -Recurse -ErrorAction SilentlyContinue
 
 # Without winget (Sandbox, LTSC) install.ps1 must fall back to choco instead of crashing.
 Assert (Select-String -Path "$PSScriptRoot\install.ps1" -Pattern 'Get-Command winget' -Quiet) 'install.ps1 checks that winget exists'
@@ -133,6 +190,13 @@ foreach ($case in @(
     $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" @case | Out-String
     Assert (($LASTEXITCODE -eq 1) -and ($out -match '"error"')) "engine.ps1 refuses $($case[-1])"
 }
+# Tweak ids are checked against the catalog before any elevation.
+foreach ($id in 'a;calc', 'nao-existe') {
+    $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action apply -Items $id | Out-String
+    Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses the tweak $id"
+}
+$answer = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action tweaks | ConvertFrom-Json
+Assert (@($answer.tweaks).Count -eq $tweaks.Count) "engine.ps1 tweaks returns all $($tweaks.Count) entries"
 & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install.ps1" -Item 'winget:a;calc' *> $null
 Assert ($LASTEXITCODE -eq 1) 'install.ps1 refuses an invalid -Item'
 

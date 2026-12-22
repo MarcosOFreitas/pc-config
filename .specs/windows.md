@@ -7,6 +7,7 @@ Preferências do Windows, separadas do `debloat.ps1` (que só remove).
 
 ## Requisitos
 - Roda como administrador. Idempotente. Usa `Set-Reg` (`lib.ps1`): valor bloqueado vira aviso, não erro.
+- Os ajustes são os itens do `tweaks.json` com `"scripts": ["windows"]`; só região, hora e idioma ficam no script.
 - Aparência: modo escuro (apps e sistema).
 - Barra: ícones centralizados, sem busca, sem Visão de Tarefas. Com o `mac-island-dock` em modo `dock` (`windhawk/mods.json`) esses três ajustes não aparecem; valem se o mod for desligado. A ocultação automática fica com o mod `mac-island-dock` do Windhawk (`hiding.hideWhen = mouseAway`): ele liga e desliga o auto-ocultar do Windows sozinho, e um valor fixo no registro brigaria com ele.
 - Iniciar: sem recomendados nem itens recentes (`HideRecommendedSection` só vale em Education/Enterprise).
@@ -17,13 +18,13 @@ Preferências do Windows, separadas do `debloat.ps1` (que só remove).
 - Reinicia o Explorer no fim; idioma e teclado valem após reiniciar.
 
 ## Status de teste
-**Nunca executado por inteiro** em nenhuma máquina: só sintaxe, `tests.ps1` e o trecho das variáveis do Python, rodado à mão. A rodada 2 do Sandbox foi anterior a este script. Pode ser testado no Sandbox com `.\sandbox.ps1 -Passos windows` (sem Windows Terminal nem idioma real, e sem UCPD).
+Sandbox sem erro (2026-12-22, depois do `debloat.ps1`); nunca rodou numa máquina real (lá não há UCPD, Windows Terminal nem idioma real).
 
 ## Fora do escopo
 - Navegador padrão e associações de arquivo: o UCPD bloqueia.
 - Transparência, sons, hibernação (`hiberfil.sys`).
 
-## TODO
-- Sem script de desfazer.
+## Desfazer
+Pela aba Otimização do app. Região, hora e idioma não têm desfazer.
 
 Veja também: `docs/architecture.md`

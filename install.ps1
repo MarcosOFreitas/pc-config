@@ -14,7 +14,7 @@ param([string[]]$Categoria, [switch]$Exportar, [string]$Item)
 $ErrorActionPreference = 'Continue'
 
 if ($Exportar) {
-    $known = (Get-Content "$PSScriptRoot\apps.json" -Raw | ConvertFrom-Json).PSObject.Properties.Value.winget
+    $known = (Get-Content "$PSScriptRoot\apps.json" -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties.Value.winget
     $tmp = Join-Path $env:TEMP 'winget-export.json'
     winget export -o $tmp --accept-source-agreements *> $null
     # Runtimes and frameworks come in as dependencies; not worth listing.
@@ -90,7 +90,7 @@ function Install-App($app) {
     return $false
 }
 
-$apps = Get-Content "$PSScriptRoot\apps.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+$apps = Get-Content "$PSScriptRoot\apps.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
 
 if ($Item) {
     $manager, $id = $Item -split ':', 2

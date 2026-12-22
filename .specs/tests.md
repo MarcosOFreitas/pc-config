@@ -26,6 +26,13 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | `install.ps1` manda a saída dos instaladores para `Out-Host` | Saída vazando no retorno e sumindo do log |
 | `windows.ps1` não grava `StuckRects3` | Briga com o auto-ocultar do `mac-island-dock` |
 | `windows.ps1` define `PIP_REQUIRE_VIRTUALENV` e `UV_PYTHON_PREFERENCE` | Perder as travas do Python |
+| Itens do `tweaks.json` completos e com id único | Ajuste que não faz nada ou sobrescreve o backup de outro |
+| Cópia do plano de energia com GUID fixo | Um plano novo a cada execução do `debloat.ps1` |
+| `engine.ps1` e `install.ps1` leem o `apps.json` como UTF-8 | Nome acentuado quebrado no 5.1 |
+| Aplicar, detectar e desfazer em chaves de teste | Desfazer que não restaura o valor anterior |
+| Desfazer o que não está aplicado nem salvo não faz nada | Padrão do Windows por cima da escolha do usuário |
+| Desfazer energia grava no plano de onde o valor foi lido (`powercfg` falso) | Valor do plano novo gravado no plano antigo |
+| `engine.ps1` recusa id de ajuste fora do catálogo e devolve todos | Elevar com entrada inválida |
 | `windhawk.ps1 -Raiz` restaura todos os valores do `mods.json` (tipo e conteúdo) e é idempotente | Valores vazios ignorados, tipos errados |
 
 O teste do Windhawk cria chaves em `HKCU:\Software\PcConfigTests` (sem admin) e as apaga no fim. Se um teste abortar no meio, apague a chave à mão.

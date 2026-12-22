@@ -5,19 +5,22 @@
   .\engine.ps1 -Action list                                  # apps.json with the installed state
   .\engine.ps1 -Action search -Source npm -Query prettier    # winget, msstore, choco, npm or pypi
   .\engine.ps1 -Action update -Items winget:Git.Git -Admin   # install or update, one item at a time
+  .\engine.ps1 -Action tweaks                                # tweaks.json with the detected state
+  .\engine.ps1 -Action apply -Items modo-escuro,extensoes    # apply or undo; always elevated
   .\engine.ps1 -Action probe -Admin                          # elevation self-test: changes nothing
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'probe')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('list', 'search', 'icons', 'install', 'update', 'module', 'tweaks', 'apply', 'undo', 'probe')][string]$Action,
     [ValidateSet('winget', 'msstore', 'choco', 'npm', 'pypi')][string]$Source,
     [string]$Query,
-    [string]$Items,    # "manager:id,manager:id" (-File cannot pass an array)
+    [string]$Items,    # "manager:id,manager:id" or tweak ids (-File cannot pass an array)
     [switch]$Admin,
     [string]$LogFile   # set only on the elevated child: where its progress goes
 )
 # Not 'Stop': uv/choco/npm write to stderr, fatal in 5.1 when redirected.
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
+. "$PSScriptRoot\tweaks.ps1"
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 if ($LogFile -and $LogFile -notmatch '\\pc-config\\logs\\job-\d+\.jsonl\z') { exit 1 }
 
@@ -64,6 +67,43 @@ function Invoke-Elevated {
     return $child.ExitCode
 }
 
+function Get-TweakList {
+    $tweaks = foreach ($t in Get-Tweak) {
+        [ordered]@{
+            id = $t.id; category = $t.category; title = $t.title; description = $t.description; risk = $t.risk
+            restart = [bool]$t.restart; undo = -not $t.appx; applied = (Test-Tweak $t)
+        }
+    }
+    [ordered]@{ tweaks = @($tweaks) }
+}
+
+# Catalog order, not request order: the power plan has to change before the values inside it.
+function Invoke-TweakQueue {
+    if ($Action -eq 'apply') {
+        # Windows allows one restore point a day and may have them off: say so and go on.
+        $warnings = & {
+            Enable-ComputerRestore -Drive "$env:SystemDrive\"
+            Checkpoint-Computer -Description 'PC-Config' -RestorePointType MODIFY_SETTINGS
+        } 3>&1 2>&1
+        foreach ($w in $warnings) { Write-ToolLine 'ponto-de-restauracao' $w }
+    }
+    $messages = @{ ja = 'ja estava aplicado'; bloqueado = 'bloqueado pelo Windows'; 'sem-desfazer' = 'sem desfazer: reinstale pela Store'; nada = 'nada a desfazer' }
+    $failed = @()
+    foreach ($tweak in Get-Tweak | Where-Object { $itemList -contains $_.id }) {
+        Write-Event ([ordered]@{ item = $tweak.id; status = 'running' })
+        try {
+            $out = @(& { Invoke-Tweak $tweak $Action } 3>&1 2>&1)
+            $result = $out | Where-Object { $_ -is [string] } | Select-Object -Last 1
+            foreach ($line in $out | Where-Object { $_ -isnot [string] }) { Write-ToolLine $tweak.id $line }
+        } catch { $result = 'falhou'; Write-ToolLine $tweak.id $_ }
+        if ($messages[$result]) { Write-ToolLine $tweak.id $messages[$result] }
+        $ok = $result -in 'ok', 'ja', 'nada'
+        Write-Event ([ordered]@{ item = $tweak.id; status = $(if ($ok) { 'ok' } else { 'fail' }) })
+        if (-not $ok) { $failed += $tweak.id }
+    }
+    Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
+}
+
 function Get-WingetInstalled {
     $found = @{}
     if (Get-Module -ListAvailable Microsoft.WinGet.Client) {
@@ -106,7 +146,7 @@ function Invoke-Json($url) {
 }
 
 function Get-AppList {
-    $apps = Get-Content "$PSScriptRoot\apps.json" -Raw -ErrorAction Stop | ConvertFrom-Json
+    $apps = Get-Content "$PSScriptRoot\apps.json" -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
     $hasModule = [bool](Get-Module -ListAvailable Microsoft.WinGet.Client)
     $winget = Get-WingetInstalled
     $choco = Get-ChocoInstalled
@@ -284,17 +324,24 @@ function Invoke-AppAction($item) {
     return $LASTEXITCODE -in 0, 1641, 3010
 }
 
-if (@($itemList | Where-Object { $_ -notmatch $itemPattern })) { Stop-WithError 'item invalido' }
-if ($Action -in 'install', 'update' -and -not $itemList) { Stop-WithError 'nenhum item' }
+# Everything is checked before elevating.
+if ($Action -in 'apply', 'undo') {
+    $known = @((Get-Tweak).id)
+    if (@($itemList | Where-Object { $known -cnotcontains $_ })) { Stop-WithError 'item invalido' }
+} elseif (@($itemList | Where-Object { $_ -notmatch $itemPattern })) { Stop-WithError 'item invalido' }
+if ($Action -in 'install', 'update', 'apply', 'undo' -and -not $itemList) { Stop-WithError 'nenhum item' }
 if ($Action -eq 'search' -and (-not $Source -or $Query -notmatch $queryPattern)) { Stop-WithError 'busca invalida' }
 
 $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($Admin -and -not $elevated -and $Action -in 'install', 'update', 'probe') { exit (Invoke-Elevated) }
+# TODO: elevating with another account's password writes HKCU tweaks to that account.
+if (-not $elevated -and ($Action -in 'apply', 'undo' -or ($Admin -and $Action -in 'install', 'update', 'probe'))) { exit (Invoke-Elevated) }
 
 switch ($Action) {
     'list' { Write-Event (Get-AppList) }
     'search' { Write-Event ([ordered]@{ source = $Source; results = @(Search-App) }) }
     'icons' { Write-Event (Get-Icons) }
+    'tweaks' { Write-Event (Get-TweakList) }
+    { $_ -in 'apply', 'undo' } { Invoke-TweakQueue }
     'module' {
         # Asked for in the interface first. Current user only, from the PowerShell Gallery.
         try {

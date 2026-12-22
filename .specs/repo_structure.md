@@ -4,12 +4,12 @@ Gatilho: pasta nova de primeiro nível, ou dúvida de onde um arquivo fica.
 
 ```
 PC-Config/
-├── *.ps1, apps.json        # motor: scripts usados sozinhos ou pelo app
+├── *.ps1, *.json           # motor: scripts usados sozinhos ou pelo app
 ├── app/                    # app desktop
 │   ├── src/                # interface Svelte + TypeScript
 │   └── src-tauri/          # Rust: bandeja, janela, chamada do motor
 ├── themes/, vscode/, windhawk/   # dados exportados ou usados pelos scripts
-├── tools/                  # checagens que uma pessoa roda
+├── tools/                  # checagens e testes que uma pessoa roda
 ├── .specs/                 # regras curtas para o agente
 └── docs/                   # explicação para humanos
 ```

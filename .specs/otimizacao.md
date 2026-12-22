@@ -12,4 +12,18 @@ Gatilho: ao alterar debloat, energia, desempenho ou preferências do Windows.
 8. Manter as travas do Python (`PIP_REQUIRE_VIRTUALENV`, `UV_PYTHON_PREFERENCE`).
 9. Windhawk: só restaurar e exportar configurações (não há comando de instalação).
 
+## Formato do `tweaks.json`
+Cada item tem `id` (`a-z0-9-`), `category`, `title`, `description`, `risk` (`baixo` ou `medio`), `scripts` (`debloat`, `windows`), `restart` opcional e ao menos um efeito:
+
+| Campo | Efeito | Desfazer |
+|---|---|---|
+| `registry` | `path`, `name`, `value`, `type` (padrão `DWord`), `removeKey` | valor salvo; sem salvo, apaga o valor |
+| `services` | desativa; `default` é o tipo de inicialização do Windows | tipo salvo ou `default` |
+| `env` | variável de ambiente do usuário | valor salvo ou remove |
+| `power` | índice AC do plano ativo | valor salvo, no plano de onde foi lido; sem salvo, `default` no plano ativo |
+| `plan` | ativa cópia de Desempenho Máximo com GUID fixo | plano salvo ou Equilibrado |
+| `appx` | remove para todos e para novos usuários | não há |
+
+O valor anterior fica em `%APPDATA%\pc-config\tweaks-backup.json`. Sem valor salvo, desfazer volta ao padrão do Windows só se o ajuste estiver aplicado; senão não faz nada. A ordem do arquivo é a ordem de aplicação: `plan` antes de `power`. A detecção é em `tweaks.ps1` (`Test-Tweak`).
+
 Veja também: `docs/architecture.md`
