@@ -18,7 +18,7 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 **Fase 6, revisão de UI/UX** (2026-12-22). Barra lateral, menos controles e menos ruído, filtro nos ajustes, barra de salvar no Terminal, alternadores, seções no VS Code e contraste dos campos.
 
 ## Agora
-**Distribuição:** instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
+**Distribuição:** o instalador já é gerado; falta testar, assinar, publicar no GitHub Releases e o `bootstrap.ps1` abrir o app. Sem assinatura de código, o SmartScreen avisa e o Controle de Aplicativo Inteligente bloqueia.
 
 Ordem das fases:
 
@@ -32,5 +32,5 @@ timeline
     Fase 4 : Personalização e ajustes
     Fase 5 : Desinstalação e tela de apps
     Fase 6 : Revisão de UI e UX
-    Depois : instalador
+    Depois : instalador assinado e publicado
 ```

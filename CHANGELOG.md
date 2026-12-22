@@ -10,6 +10,9 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - `shell.ps1` não perde o tamanho da fonte nem estraga nomes acentuados do Windows Terminal.
 
 ### Added
+- App desktop: instalador (`npm run tauri build`) que leva os scripts e os copia para `~\pc-config`.
+- App desktop: recolher a lista de categorias na barra lateral.
+- App desktop: cartão de instalação e atualização com PC animado, item atual, posição no lote e última linha do instalador.
 - App desktop: barra lateral recolhível com as categorias, filtro de ajustes por estado, barra de alterações não salvas no Terminal, alternadores na Personalização e VS Code em três seções.
 - App desktop: ícone de desinstalar em cada app, bordas de campo visíveis e nome curto para app não instalado.
 - App desktop: desinstalar apps (só o desinstalador, ou completa com revisão dos resquícios) e extensões do VS Code.

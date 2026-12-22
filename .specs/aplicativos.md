@@ -43,6 +43,8 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 6. Só o que foge do normal é desenhado: "Instalado" é dito apenas ao leitor de tela, o gerenciador só aparece quando não é o winget, e o ID fica na dica do nome. App não instalado e sem `nome` mostra a parte do ID que nomeia o app (`Get-ShortName`).
 7. Os ícones da última leitura ficam no `localStorage` e aparecem enquanto os novos são lidos.
 8. Janela larga: o conteúdo não passa de 1100 px, menos na vista em blocos.
+9. A lista de categorias da barra pode ser recolhida (escolha guardada); recolhida, o seletor de categoria aparece na tela.
+10. Trabalho em andamento: cartão preso no topo com a ação e o nome do item, posição no lote, última linha do instalador e um PC animado. A animação roda mesmo com os efeitos de animação do Windows desligados (é o único sinal de que uma instalação longa está viva); as demais seguem o Windows.
 
 ## Desinstalar
 1. Pelo próprio gerenciador (`winget`, `choco`, `npm`, `uv`), sempre com confirmação. A entrada continua no `apps.json`.

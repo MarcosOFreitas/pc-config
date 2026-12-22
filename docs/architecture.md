@@ -41,7 +41,7 @@ Processo elevado não devolve stdout ao processo comum, por isso o progresso pas
 | Preferências do usuário e do terminal | `%APPDATA%\pc-config` |
 | Logs | `%LOCALAPPDATA%\pc-config\logs` |
 
-O app localiza o repo pela pasta configurada (padrão `~\pc-config`, a mesma do `bootstrap.ps1`).
+O app localiza o repo pela pasta configurada (padrão `~\pc-config`, a mesma do `bootstrap.ps1`). O instalador (NSIS, por usuário) leva os scripts dentro dele; na abertura o app os copia para essa pasta, menos quando ela já é um clone git (`src-tauri/src/seed.rs`).
 
 ## Desenvolver
 Precisa de Rust (toolchain MSVC), Node.js e Build Tools do Visual Studio com C++. O Build Tools não está no `apps.json`. O usuário final precisa só do WebView2, que o Windows 11 traz.
@@ -52,8 +52,7 @@ cd app; npm install; npm run tauri dev
 
 ## Não verificado
 - Instalar o `Microsoft.WinGet.Client` numa máquina limpa.
-- Build de release e instalador.
-- Rodar o app no Windows Sandbox (depende do WebView2 lá).
+- Instalador publicado no GitHub Releases.
 
 Decisões: `docs/adr/indice.md`.
 

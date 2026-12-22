@@ -21,6 +21,7 @@ Sem ele, o script avisa e sai com erro.
 
 ## Parâmetros
 - `-Passos programacao`: roda `tools/programming_check.ps1` (fonte, extensão, preferências, VS Code). Use com `shell,vscode,programacao -InstalarAntes Microsoft.VisualStudioCode`.
+- `-Passos instalador`: roda `tools/installer_check.ps1` (instala o app pelo instalador, abre, atualiza por cima e desinstala). Gere antes: `cd app; npm run tauri build`.
 - `-Passos desinstalar`: roda `tools/uninstall_check.ps1` (instala, desinstala por completo e remove os resquícios).
 - `-Passos personalizacao`: roda `tools/personalize_check.ps1` (aplica escolhas da aba e grava capturas de tela em `%TEMP%\pc-config-sandbox`).
 - `-Passos tweaks`: roda `tools/tweaks_roundtrip.ps1` (aplica todos os ajustes, desfaz e compara). Com ele os passos rodam direto, sem o bootstrap.

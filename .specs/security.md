@@ -14,5 +14,6 @@ Gatilho: ao chamar processo, elevar privilégio, ler entrada do usuário, adicio
 10. Remover resquício: a lista fica em arquivo do usuário e a remoção pode rodar elevada, então `Test-Leftover` confere de novo cada item (filho direto ou `fabricante\app` de uma pasta conhecida, nome não genérico, não é junção, não está em uso por outro programa). Da interface só chega o id. Um processo do mesmo usuário que altere a lista consegue, no máximo, mandar para a Lixeira outra pasta dessas, e depois de um UAC.
 11. O que o app baixa sozinho (fonte da prévia) tem versão fixada e hash conferido.
 12. Dependência nova: versão fixada no lockfile e motivo no commit. Rodar `cargo audit` e `npm audit` antes de release.
+13. O app instalado só grava scripts em `~\pc-config`, nunca num clone git, e faz `.bak` do que substituir. O que entra no instalador é a lista `bundle.resources` do `tauri.conf.json`: só arquivo versionado do repo.
 
 Veja também: `docs/architecture.md`

@@ -7,7 +7,7 @@ PC-Config/
 ├── *.ps1, *.json           # motor: scripts usados sozinhos ou pelo app
 ├── app/                    # app desktop
 │   ├── src/                # interface Svelte + TypeScript
-│   └── src-tauri/          # Rust: bandeja, janela, chamada do motor
+│   └── src-tauri/          # Rust: bandeja, janela, chamada do motor, cópia dos scripts no app instalado
 ├── themes/, vscode/, windhawk/   # dados exportados ou usados pelos scripts (temas do prompt e esquemas de cores)
 ├── tools/                  # checagens e testes que uma pessoa roda
 ├── .specs/                 # regras curtas para o agente

@@ -105,6 +105,12 @@ Fase 6 (2026-12-22), revisão de UI/UX pedida pelo dono (13 itens e barra latera
 - Telas por captura; barra lateral, categorias, busca e teclado (ordem e foco visível) por script; contraste dos campos e nomes curtos com teste.
 - Não testado: leitor de tela, zoom do sistema, salvar pelo Terminal e pelos alternadores novos (gravam na máquina), telas de erro e de carregamento.
 
+Instalador (2026-12-22):
+- `npm run tauri build` gera `PC-Config_0.1.0_x64-setup.exe` (NSIS, por usuário, 2 MB). `cargo test` cobre a cópia dos scripts. `npm audit` e `cargo audit` sem vulnerabilidade (3 avisos de crate sem manutenção, só de Linux).
+- **Instalar, abrir e desinstalar não foi testado.** No Windows Sandbox o Controle de Aplicativo bloqueou o instalador por não ser assinado. Na máquina do dono a proteção está desligada.
+- Assinatura de código é condição para distribuir a quem tem a proteção ligada.
+- Cartão de progresso e recolher categorias: vistos no navegador com motor falso, não numa instalação real.
+
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.
@@ -117,6 +123,7 @@ Armadilhas do app:
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
 - O nome que o Windows mostra ("7-Zip") não sai do ID (`7zip.7zip`) e o módulo do winget pode faltar: o `uninstall.ps1` usa a entrada de desinstalação que sumiu.
 - `bind:group` não agrupa entre instâncias de um componente: marcar um app desmarcava o outro.
+- Windows com os efeitos de animação desligados faz o WebView2 responder `prefers-reduced-motion`: toda animação do app some.
 - Elemento `position: absolute` sem pai posicionado (texto só para leitor de tela) estica a página e cria uma segunda barra de rolagem.
 - `position: sticky` não passa da própria linha num item de grid: o cartão da prévia é `flex` em coluna.
 - Gravar um `.svelte` com o `vite` no ar pode fazê-lo ler o arquivo vazio e deixar a janela em branco: `touch` no arquivo resolve.
@@ -124,6 +131,7 @@ Armadilhas do app:
 - `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 
 ## Pendências e próximos passos
+- Testar o instalador: num PC sem o Controle de Aplicativo Inteligente, ou assinado.
 - Rodar `windows.ps1` numa máquina real.
 - Rodar `git.ps1` e `wsl.ps1` numa máquina real, separados, na primeira formatação.
 - Testar os apps da Store e o `bootstrap.ps1` via `irm | iex` com a URL pública.
