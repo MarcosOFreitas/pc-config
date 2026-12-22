@@ -1,6 +1,8 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
-  import type { VsCodeFile, VsCodeState } from './types'
+  import { onMount } from 'svelte'
+  import Icon from './Icon.svelte'
+  import type { Extension, VsCodeFile, VsCodeState } from './types'
 
   let { busy, finished }: { busy: boolean; finished: number } = $props()
 
@@ -14,6 +16,30 @@
   const missing = $derived(info?.extensions.filter((e) => !e.installed).map((e) => e.id) ?? [])
   const different = $derived(files?.some((f) => f.state !== 'igual') ?? false)
   const exportable = $derived(files?.some((f) => f.state === 'diferente') ?? false)
+
+  let query = $state('')
+  let searched = $state('')
+  let gallery = $state<Extension[] | null>(null)
+  let galleryError = $state('')
+  const installed = $derived(
+    new Set([...(info?.extensions.filter((e) => e.installed).map((e) => e.id) ?? []), ...(info?.extra ?? [])].map((id) => id.toLowerCase())),
+  )
+  const count = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
+
+  async function browse() {
+    const text = query.trim()
+    searched = text
+    gallery = null
+    galleryError = ''
+    try {
+      const answer = await invoke<{ results: Extension[] }>('vscode_gallery', { query: text })
+      if (searched === text) gallery = answer.results
+    } catch (e) {
+      if (searched === text) galleryError = String(e)
+    }
+  }
+
+  onMount(() => void browse())
 
   async function load() {
     try {
@@ -128,9 +154,54 @@
   </section>
 {/if}
 
+<section>
+  <h3>{searched ? `Resultado para "${searched}"` : 'Extensões mais baixadas'}</h3>
+  <form
+    class="row"
+    role="search"
+    onsubmit={(e) => {
+      e.preventDefault()
+      browse()
+    }}
+  >
+    <input type="search" bind:value={query} aria-label="Buscar extensão" placeholder="Buscar extensão no Marketplace" />
+    <button><Icon name="search" />Buscar</button>
+  </form>
+  <p class="muted">Vem do Marketplace do VS Code, com a descrição do autor (em geral em inglês). Extensão é código de terceiros: confira quem publica.</p>
+  {#if galleryError}
+    <p class="error" role="alert">{galleryError}</p>
+  {:else if !gallery}
+    <p class="muted">Buscando…</p>
+  {:else if !gallery.length}
+    <p class="muted">Nada encontrado.</p>
+  {:else}
+    <ul class="items">
+      {#each gallery as extension (extension.id)}
+        <li>
+          <span class="name">
+            {extension.name}
+            <small>{extension.id} · {count.format(extension.installs)} instalações</small>
+            <small>{extension.description}</small>
+          </span>
+          <span class="actions">
+            {#if installed.has(extension.id.toLowerCase())}
+              <span class="badge ok">Instalada</span>
+            {:else}
+              <button onclick={() => install([extension.id])} disabled={busy || !info?.code}><Icon name="download" />Instalar</button>
+            {/if}
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>
+
 <style>
-  h3 {
+  .row h3 {
     margin-right: auto;
+  }
+  input[type='search'] {
+    flex: 1;
   }
   ul.items li {
     grid-template-columns: minmax(0, 1fr) auto;

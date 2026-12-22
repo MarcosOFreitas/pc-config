@@ -3,7 +3,7 @@
 </script>
 
 {#if src}
-  <img {src} alt="" width="32" height="32" />
+  <img class="app-icon" {src} alt="" width="32" height="32" />
 {:else}
   <span aria-hidden="true">{name[0]?.toUpperCase()}</span>
 {/if}
@@ -19,7 +19,7 @@
     height: 32px;
     border-radius: 8px;
     background: var(--surface-2);
-    color: var(--accent);
+    color: var(--text);
     font-weight: 600;
   }
 </style>

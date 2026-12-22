@@ -33,6 +33,24 @@ export type Tweak = {
   applied: boolean | null
 }
 
+export type Preset = { id: string; title: string; description: string; tweaks: string[] }
+
+export type PersonalizeState = {
+  /** The Windhawk dock that replaces the taskbar is enabled. */
+  dock: boolean
+  settings: {
+    id: string
+    group: string
+    title: string
+    options: { value: number; label: string }[]
+    restart: boolean
+    value: number
+    /** Windhawk mod that has to be installed before this can be changed. */
+    missingMod: string | null
+  }[]
+  tray: { name: string; shown: number }[]
+}
+
 /** One line of engine.ps1 output during a queue. */
 export type JobLine = {
   item?: string
@@ -54,17 +72,23 @@ export type TerminalPrefs = {
   aliases: { name: string; command: string }[]
 }
 
+/** Color scheme of Windows Terminal: name plus the colors by their settings.json names. */
+export type Scheme = { name: string } & Record<string, string>
+
 export type TerminalState = {
   linked: boolean
   pwsh: boolean
   prefs: TerminalPrefs
   installedFonts: string[]
   fonts: string[]
-  wt: { font: string; profile: string; profiles: { guid: string; name: string }[] } | null
+  wt: { font: string; profile: string; scheme: string; size: number; profiles: { guid: string; name: string }[] } | null
+  schemes: Scheme[]
   defaultTerminal: 'wt' | 'auto' | 'conhost' | 'outro'
 }
 
 export type VsCodeState = { code: boolean; extensions: { id: string; installed: boolean }[]; extra: string[] }
+
+export type Extension = { id: string; name: string; description: string; installs: number }
 
 export type VsCodeFile = { name: string; state: 'igual' | 'diferente' | 'ausente'; diff: string; warnings: string[] }
 

@@ -171,6 +171,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         "install" | "update" => catalog::valid_item,
         // The engine always elevates these, one UAC per batch.
         "apply" | "undo" => catalog::valid_tweak_id,
+        "restore" => |item| item == "ponto-de-restauracao",
         "font" | "extensions" => catalog::valid_plain_id,
         _ => return Err(format!("Ação desconhecida: {action}")),
     };
@@ -249,14 +250,60 @@ async fn terminal_save(settings: Value) -> Result<Value, String> {
     blocking(move || run_json_with(&["terminal-save"], &settings.to_string())).await
 }
 
+/// The prompt as oh-my-posh prints it, ANSI colors included. The engine checks the theme.
+#[tauri::command]
+async fn terminal_prompt(theme: String) -> Result<Value, String> {
+    blocking(move || {
+        if theme.is_empty() {
+            run_json(&["prompt"])
+        } else {
+            run_json(&["prompt", "-Query", &theme])
+        }
+    })
+    .await
+}
+
 #[tauri::command]
 async fn terminal_link() -> Result<Value, String> {
     blocking(|| run_json(&["terminal-link"])).await
 }
 
 #[tauri::command]
+async fn personalize_state() -> Result<Value, String> {
+    blocking(|| run_json(&["personalize"])).await
+}
+
+/// The engine checks the id and that the value is one of its options.
+#[tauri::command]
+async fn personalize_set(id: String, value: i64) -> Result<Value, String> {
+    let request = json!({ "id": id, "value": value }).to_string();
+    blocking(move || run_json_with(&["personalize-set"], &request)).await
+}
+
+#[tauri::command]
+async fn restart_explorer() -> Result<Value, String> {
+    blocking(|| run_json(&["explorer"])).await
+}
+
+#[tauri::command]
 async fn vscode_state() -> Result<Value, String> {
     blocking(|| run_json(&["vscode"])).await
+}
+
+/// Most installed Marketplace extensions; `query` narrows them.
+#[tauri::command]
+async fn vscode_gallery(query: String) -> Result<Value, String> {
+    if !query.is_empty() && !catalog::valid_query(&query) {
+        return Err("Busca inválida: use letras, números, espaço e . _ - + @ /".into());
+    }
+    blocking(move || {
+        if query.is_empty() {
+            run_json(&["gallery"])
+        } else {
+            run_json(&["gallery", "-Query", &query])
+        }
+    })
+    .await
 }
 
 #[tauri::command]
@@ -302,6 +349,13 @@ fn parse_command(text: String) -> Result<Value, String> {
     Ok(json!({ "manager": manager, "id": id }))
 }
 
+fn edit_apps(change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
+    let path = repo_root().join("apps.json");
+    let current = std::fs::read_to_string(&path).map_err(|e| format!("apps.json: {e}"))?;
+    let edited = change(&current)?;
+    std::fs::write(&path, edited).map_err(|e| format!("apps.json: {e}"))
+}
+
 #[tauri::command]
 fn add_app(
     category: String,
@@ -309,10 +363,27 @@ fn add_app(
     id: String,
     name: Option<String>,
 ) -> Result<(), String> {
-    let path = repo_root().join("apps.json");
-    let current = std::fs::read_to_string(&path).map_err(|e| format!("apps.json: {e}"))?;
-    let edited = catalog::add_entry(&current, &category, &manager, &id, name.as_deref())?;
-    std::fs::write(&path, edited).map_err(|e| format!("apps.json: {e}"))
+    edit_apps(|json| catalog::add_entry(json, &category, &manager, &id, name.as_deref()))
+}
+
+#[tauri::command]
+fn remove_app(category: String, manager: String, id: String) -> Result<(), String> {
+    edit_apps(|json| catalog::remove_entry(json, &category, &manager, &id))
+}
+
+#[tauri::command]
+fn move_app(from: String, to: String, manager: String, id: String) -> Result<(), String> {
+    edit_apps(|json| catalog::move_entry(json, &from, &to, &manager, &id))
+}
+
+#[tauri::command]
+fn add_category(name: String) -> Result<(), String> {
+    edit_apps(|json| catalog::add_category(json, &name))
+}
+
+#[tauri::command]
+fn remove_category(name: String) -> Result<(), String> {
+    edit_apps(|json| catalog::remove_category(json, &name))
 }
 
 /// Focuses the window, or builds it again if it was closed to the tray.
@@ -411,7 +482,12 @@ fn main() {
             terminal_state,
             terminal_save,
             terminal_link,
+            terminal_prompt,
+            personalize_state,
+            personalize_set,
+            restart_explorer,
             vscode_state,
+            vscode_gallery,
             vscode_diff,
             vscode_apply,
             vscode_export,
@@ -419,7 +495,11 @@ fn main() {
             start_job,
             job_state,
             parse_command,
-            add_app
+            add_app,
+            remove_app,
+            move_app,
+            add_category,
+            remove_category
         ])
         .build(tauri::generate_context!())
         .expect("failed to start")

@@ -1,7 +1,7 @@
 //! Pure rules of the apps tab: what is a valid id, what a pasted command means and how
 //! apps.json is edited. No I/O here.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 pub const MANAGERS: [&str; 4] = ["winget", "choco", "npm", "uv"];
 
@@ -26,7 +26,6 @@ pub fn valid_id(manager: &str, id: &str) -> bool {
     }
 }
 
-/// "manager:id"
 /// Id of an entry of tweaks.json. The engine also checks that it exists.
 pub fn valid_tweak_id(id: &str) -> bool {
     id.starts_with(|c: char| c.is_ascii_alphanumeric())
@@ -43,6 +42,7 @@ pub fn valid_plain_id(id: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
+/// "manager:id"
 pub fn valid_item(item: &str) -> bool {
     item.split_once(':')
         .is_some_and(|(manager, id)| valid_id(manager, id))
@@ -199,8 +199,81 @@ pub fn parse_command(text: &str) -> Result<(&'static str, String), String> {
     Ok((manager, id))
 }
 
-/// apps.json with one more entry at the end of `category`. Edits only the lines it needs, so the
-/// hand-written layout (one entry per line) and the diff stay small.
+/// shell.ps1 installs this category by name.
+const PROTECTED_CATEGORY: &str = "Terminal";
+
+type Apps = Map<String, Value>;
+
+fn load(json: &str) -> Result<Apps, String> {
+    let apps: Apps = serde_json::from_str(json).map_err(|e| format!("apps.json: {e}"))?;
+    // Anything else would be dropped when the file is written back.
+    let expected = apps.values().all(|category| {
+        category
+            .as_array()
+            .is_some_and(|entries| entries.iter().all(Value::is_object))
+    });
+    if expected {
+        Ok(apps)
+    } else {
+        Err("apps.json: esperava categorias com uma lista de apps".into())
+    }
+}
+
+/// The hand-written layout of the file: one entry per line, so diffs stay small.
+fn save(apps: &Apps, original: &str) -> String {
+    let newline = if original.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let comma = format!(",{newline}");
+    let quote = |text: &str| Value::from(text).to_string();
+    let categories: Vec<String> = apps
+        .iter()
+        .map(|(name, entries)| {
+            let lines: Vec<String> = entries
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_object)
+                .map(|entry| {
+                    let fields: Vec<String> = entry
+                        .iter()
+                        .map(|(key, value)| format!("{}: {value}", quote(key)))
+                        .collect();
+                    format!("    {{ {} }}", fields.join(", "))
+                })
+                .collect();
+            let mut body = lines.join(&comma);
+            if !body.is_empty() {
+                body.push_str(newline);
+            }
+            format!("  {}: [{newline}{body}  ]", quote(name))
+        })
+        .collect();
+    format!("{{{newline}{}{newline}}}{newline}", categories.join(&comma))
+}
+
+fn entries<'a>(apps: &'a mut Apps, category: &str) -> Result<&'a mut Vec<Value>, String> {
+    apps.get_mut(category)
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| format!("Categoria desconhecida: {category}"))
+}
+
+fn take(apps: &mut Apps, category: &str, manager: &str, id: &str) -> Result<Value, String> {
+    let list = entries(apps, category)?;
+    let index = list
+        .iter()
+        .position(|entry| {
+            entry[manager]
+                .as_str()
+                .is_some_and(|value| value.eq_ignore_ascii_case(id))
+        })
+        .ok_or_else(|| format!("{id} não está em {category}."))?;
+    Ok(list.remove(index))
+}
+
+/// apps.json with one more entry at the end of `category`.
 pub fn add_entry(
     json: &str,
     category: &str,
@@ -211,12 +284,8 @@ pub fn add_entry(
     if !MANAGERS.contains(&manager) || !valid_id(manager, id) {
         return Err(format!("Pacote inválido: {manager}:{id}"));
     }
-    let apps: Value = serde_json::from_str(json).map_err(|e| format!("apps.json: {e}"))?;
-    let categories = apps.as_object().ok_or("apps.json não é um objeto")?;
-    if !categories.contains_key(category) {
-        return Err(format!("Categoria desconhecida: {category}"));
-    }
-    let listed = categories
+    let mut apps = load(json)?;
+    let listed = apps
         .values()
         .filter_map(Value::as_array)
         .flatten()
@@ -228,41 +297,64 @@ pub fn add_entry(
     if listed {
         return Err(format!("{id} já está na lista."));
     }
-
-    let quote = |text: &str| Value::from(text).to_string();
-    let mut entry = format!("    {{ {}: {}", quote(manager), quote(id));
+    let mut entry = Map::new();
+    entry.insert(manager.into(), id.into());
     if let Some(name) = name.filter(|n| !n.is_empty() && *n != id) {
-        entry.push_str(&format!(", \"nome\": {}", quote(name)));
+        entry.insert("nome".into(), name.into());
     }
-    entry.push_str(" }");
+    entries(&mut apps, category)?.push(entry.into());
+    Ok(save(&apps, json))
+}
 
-    let newline = if json.contains("\r\n") { "\r\n" } else { "\n" };
-    let mut lines: Vec<String> = json.lines().map(String::from).collect();
-    let header = format!("{}: [", quote(category));
-    let start = lines
-        .iter()
-        .position(|line| line.trim() == header)
-        .ok_or("apps.json fora do formato de uma entrada por linha")?;
-    let end = lines[start..]
-        .iter()
-        .position(|line| line.trim_start().starts_with(']'))
-        .map(|offset| start + offset)
-        .ok_or("apps.json fora do formato de uma entrada por linha")?;
-    if let Some(last) = (start + 1..end)
-        .rev()
-        .find(|&i| !lines[i].trim().is_empty())
-    {
-        if !lines[last].trim_end().ends_with(',') {
-            lines[last].push(',');
-        }
+/// Takes an app off the list. Nothing is uninstalled.
+pub fn remove_entry(json: &str, category: &str, manager: &str, id: &str) -> Result<String, String> {
+    let mut apps = load(json)?;
+    take(&mut apps, category, manager, id)?;
+    Ok(save(&apps, json))
+}
+
+/// The whole entry goes along, with its fallback manager and name.
+pub fn move_entry(
+    json: &str,
+    from: &str,
+    to: &str,
+    manager: &str,
+    id: &str,
+) -> Result<String, String> {
+    let mut apps = load(json)?;
+    let entry = take(&mut apps, from, manager, id)?;
+    entries(&mut apps, to)?.push(entry);
+    Ok(save(&apps, json))
+}
+
+pub fn add_category(json: &str, name: &str) -> Result<String, String> {
+    let valid = name.trim() == name
+        && name.starts_with(char::is_alphanumeric)
+        && name.chars().count() <= 30
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || " -_&+".contains(c));
+    if !valid {
+        return Err("Nome de categoria: até 30 letras, números, espaço e - _ & +.".into());
     }
-    lines.insert(end, entry);
-    let mut edited = lines.join(newline);
-    if json.ends_with('\n') {
-        edited.push_str(newline);
+    let mut apps = load(json)?;
+    // PowerShell refuses a file with keys that differ only in case.
+    if apps.keys().any(|k| k.to_lowercase() == name.to_lowercase()) {
+        return Err(format!("A categoria {name} já existe."));
     }
-    serde_json::from_str::<Value>(&edited).map_err(|e| format!("edição inválida: {e}"))?;
-    Ok(edited)
+    apps.insert(name.into(), Value::Array(Vec::new()));
+    Ok(save(&apps, json))
+}
+
+/// Removes the category and the apps listed in it.
+pub fn remove_category(json: &str, name: &str) -> Result<String, String> {
+    if name == PROTECTED_CATEGORY {
+        return Err("A categoria Terminal é usada pelo shell.ps1 e não pode ser excluída.".into());
+    }
+    let mut apps = load(json)?;
+    entries(&mut apps, name)?;
+    apps.retain(|category, _| category != name);
+    Ok(save(&apps, json))
 }
 
 #[cfg(test)]
@@ -401,5 +493,35 @@ mod tests {
                 "{category}"
             );
         }
+    }
+
+    #[test]
+    fn writes_the_real_apps_json_byte_for_byte() {
+        let real = include_str!("../../../apps.json");
+        assert_eq!(save(&load(real).unwrap(), real), real);
+    }
+
+    #[test]
+    fn creates_fills_and_removes_a_category() {
+        let created = add_category(APPS, "Streaming & TV").unwrap();
+        let moved = move_entry(&created, "Dev", "Streaming & TV", "winget", "git.git").unwrap();
+        assert!(moved.contains("\"Dev\": [\r\n  ]"));
+        assert!(moved.contains("\"Streaming & TV\": [\r\n    { \"winget\": \"Git.Git\" }\r\n  ]"));
+        let emptied = remove_entry(&moved, "Streaming & TV", "winget", "Git.Git").unwrap();
+        assert!(!emptied.contains("Git.Git"));
+        assert_eq!(remove_category(&created, "Streaming & TV").unwrap(), APPS);
+    }
+
+    #[test]
+    fn refuses_bad_category_changes() {
+        for name in ["", " x", "x ", "-x", "dev", "a\"b", "a,b", &"x".repeat(31)] {
+            assert!(add_category(APPS, name).is_err(), "{name}");
+        }
+        let shell = add_category(APPS, "Terminal").unwrap();
+        assert!(remove_category(&shell, "Terminal").is_err());
+        assert!(remove_category(APPS, "Nada").is_err());
+        assert!(remove_entry(APPS, "Python", "winget", "Git.Git").is_err());
+        assert!(move_entry(APPS, "Dev", "Nada", "winget", "Git.Git").is_err());
+        assert!(add_category("{ \"$schema\": \"x\" }", "Ok").is_err());
     }
 }

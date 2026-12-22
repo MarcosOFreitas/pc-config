@@ -2,10 +2,12 @@
   import { invoke } from '@tauri-apps/api/core'
   import { listen } from '@tauri-apps/api/event'
   import { onMount } from 'svelte'
+  import Icon from './Icon.svelte'
   import JobPanel from './JobPanel.svelte'
-  import type { JobState, Tweak } from './types'
+  import type { JobState, Preset, Tweak } from './types'
 
   let tweaks = $state<Tweak[]>([])
+  let presets = $state<Preset[]>([])
   let loading = $state(false)
   let error = $state('')
   let selected = $state<string[]>([])
@@ -15,17 +17,22 @@
   let pending = $state<string[]>([])
   let confirm: HTMLDialogElement
 
-  const ours = (j: JobState) => j.action === 'apply' || j.action === 'undo'
+  const ours = (j: JobState) => ['apply', 'undo', 'restore'].includes(j.action)
   const categories = $derived([...new Set(tweaks.map((t) => t.category))])
   const toApply = $derived(tweaks.filter((t) => t.applied !== true && selected.includes(t.id)).map((t) => t.id))
   const irreversible = $derived(tweaks.filter((t) => !t.undo && pending.includes(t.id)))
+  // A preset is on while the ticked boxes are exactly what is left of it.
+  const left = (preset: Preset) => preset.tweaks.filter((id) => tweaks.some((t) => t.id === id && t.applied !== true))
+  const active = $derived(
+    presets.find((p) => selected.length && left(p).length === selected.length && left(p).every((id) => selected.includes(id))),
+  )
   const title = (id: string) => tweaks.find((t) => t.id === id)?.title ?? 'Ponto de restauração'
 
   async function load() {
     loading = true
     error = ''
     try {
-      tweaks = (await invoke<{ tweaks: Tweak[] }>('list_tweaks')).tweaks
+      ;({ tweaks, presets } = await invoke<{ tweaks: Tweak[]; presets: Preset[] }>('list_tweaks'))
     } catch (e) {
       error = String(e)
     }
@@ -36,12 +43,13 @@
     const wasRunning = job.running
     job = await invoke<JobState>('job_state')
     if (wasRunning && !job.running && ours(job)) {
-      selected = []
+      // A restore point changes no tweak: the ticked boxes stay.
+      if (job.action !== 'restore') selected = []
       load()
     }
   }
 
-  async function run(action: 'apply' | 'undo', items: string[]) {
+  async function run(action: 'apply' | 'undo' | 'restore', items: string[]) {
     error = ''
     try {
       await invoke('start_job', { action, items, admin: true })
@@ -69,11 +77,29 @@
     <h2>Otimização</h2>
     <p>{tweaks.filter((t) => t.applied).length} de {tweaks.length} aplicados</p>
     <button class="primary" onclick={() => apply(toApply)} disabled={job.running || !toApply.length}>
-      Aplicar selecionados ({toApply.length})
+      <Icon name="check" />Aplicar selecionados ({toApply.length})
     </button>
-    <button onclick={load} disabled={loading}>{loading ? 'Lendo…' : 'Recarregar'}</button>
+    <button onclick={() => run('restore', ['ponto-de-restauracao'])} disabled={job.running}>
+      <Icon name="shield" />Criar ponto de restauração
+    </button>
+    <button onclick={load} disabled={loading}><Icon name="refresh" />{loading ? 'Lendo…' : 'Recarregar'}</button>
   </div>
-  <div class="muted">Pede administrador uma vez por lote e tenta criar um ponto de restauração antes.</div>
+  <div class="row" role="group" aria-label="Presets">
+    <span class="muted">Presets:</span>
+    {#each presets as preset (preset.id)}
+      <button aria-pressed={active === preset} onclick={() => (selected = left(preset))}>
+        {preset.title} <span class="muted">{left(preset).length}</span>
+      </button>
+    {/each}
+    {#if selected.length}<button onclick={() => (selected = [])}>Limpar seleção</button>{/if}
+  </div>
+  <div class="muted" aria-live="polite">
+    {#if active}
+      {active.description} Confira os itens marcados e use Aplicar.
+    {:else}
+      Um preset só marca os itens. Aplicar pede administrador uma vez e tenta criar um ponto de restauração antes.
+    {/if}
+  </div>
 </header>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -137,16 +163,6 @@
   }
   .name small .badge {
     margin-left: 8px;
-  }
-  dialog {
-    max-width: 440px;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
   }
   form {
     justify-content: flex-end;

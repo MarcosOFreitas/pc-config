@@ -9,6 +9,8 @@
 
   const sections = ['Terminal', 'VS Code']
   let section = $state(sections[0])
+  // VS Code asks the Marketplace: only once the section is opened.
+  let seen = $state(false)
   let job = $state<JobState>({ running: false, action: '', lines: [] })
   // Bumped when a queue of this tab ends: both sections read their state again.
   let finished = $state(0)
@@ -33,7 +35,13 @@
   <div class="row">
     <h2>Programação</h2>
     {#each sections as name}
-      <button class={{ primary: section === name }} aria-pressed={section === name} onclick={() => (section = name)}>{name}</button>
+      <button
+        aria-pressed={section === name}
+        onclick={() => {
+          section = name
+          seen ||= name === 'VS Code'
+        }}>{name}</button
+      >
     {/each}
   </div>
 </header>
@@ -41,4 +49,4 @@
 {#if ours(job)}<JobPanel {job} />{/if}
 
 <div hidden={section !== 'Terminal'}><Terminal busy={job.running} {finished} /></div>
-<div hidden={section !== 'VS Code'}><VsCode busy={job.running} {finished} /></div>
+{#if seen}<div hidden={section !== 'VS Code'}><VsCode busy={job.running} {finished} /></div>{/if}

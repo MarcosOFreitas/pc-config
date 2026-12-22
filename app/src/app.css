@@ -10,7 +10,24 @@
   --warn: #f2b84b;
   --radius: 10px;
   color-scheme: dark;
-  font: 14px/1.45 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  font: var(--font-size, 14px) / 1.45 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+}
+
+:root[data-theme='light'] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --border: #d5d9e0;
+  --text: #1b1e24;
+  --muted: #555c69;
+  --accent: #3f4ecb;
+  --ok: #146c43;
+  --warn: #855300;
+  color-scheme: light;
+}
+
+:root[data-mono] .app-icon {
+  filter: grayscale(1);
 }
 
 * {
@@ -24,6 +41,10 @@ body {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font: inherit;
   color: inherit;
   background: var(--surface-2);
@@ -73,6 +94,61 @@ button.primary {
   color: var(--warn);
 }
 
+dialog {
+  width: min(520px, 90vw);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+dialog h3 {
+  margin: 0 0 12px;
+}
+
+dialog menu {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 12px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card h3 {
+  margin-bottom: 0;
+}
+
+.card label {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 360px);
+  align-items: center;
+  gap: 8px;
+}
+
+.card label.check {
+  display: flex;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -98,7 +174,7 @@ main header {
 
 main h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.43rem;
 }
 
 main header p {
@@ -107,7 +183,7 @@ main header p {
 }
 
 main h3 {
-  font-size: 12px;
+  font-size: 0.857rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -150,7 +226,7 @@ ul.items li + li {
 }
 
 .badge {
-  font-size: 12px;
+  font-size: 0.857rem;
   color: var(--muted);
 }
 

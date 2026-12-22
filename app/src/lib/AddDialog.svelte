@@ -13,13 +13,13 @@
   let error = $state('')
 
   /** Without a package the dialog starts by asking for the command. */
-  export function open(found?: { manager: string; id: string; name: string }) {
+  export function open(found?: { manager: string; id: string; name: string }, preferred = '') {
     command = ''
     error = ''
     fromCommand = !found
     chosen = found ?? null
     name = found && isStoreId(found.id) ? found.name : ''
-    category ||= categories[0] ?? ''
+    category = preferred || (categories.includes(category) ? category : (categories[0] ?? ''))
     dialog.showModal()
   }
 
@@ -73,20 +73,6 @@
 </dialog>
 
 <style>
-  dialog {
-    width: min(520px, 90vw);
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px;
-  }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
-  }
-  h3 {
-    margin: 0 0 12px;
-  }
   label {
     display: grid;
     gap: 4px;
@@ -97,12 +83,5 @@
   }
   p {
     color: var(--muted);
-  }
-  menu {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
   }
 </style>

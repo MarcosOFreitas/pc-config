@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
+  import TerminalPreview from './TerminalPreview.svelte'
   import { key, type AppList, type ListedApp, type TerminalState } from './types'
 
   let { busy, finished }: { busy: boolean; finished: number } = $props()
@@ -15,6 +16,27 @@
   let font = $state('')
   let profile = $state('')
   let defaultTerminal = $state<TerminalState['defaultTerminal']>('auto')
+  let scheme = $state('')
+  let fontSize = $state(12)
+  let prompt = $state('')
+  let promptError = $state('')
+
+  const shownScheme = $derived(
+    info?.schemes.find((s) => s.name === scheme) ?? info?.schemes.find((s) => s.name === 'Campbell'),
+  )
+
+  async function loadPrompt() {
+    promptError = ''
+    const theme = prefs?.theme ?? ''
+    try {
+      const answer = await invoke<{ ansi: string }>('terminal_prompt', { theme })
+      // The field may have changed while oh-my-posh was running.
+      if (theme === prefs?.theme) prompt = answer.ansi
+    } catch (e) {
+      prompt = ''
+      promptError = String(e)
+    }
+  }
   let newFont = $state('CascadiaCode')
 
   async function load() {
@@ -22,7 +44,12 @@
     try {
       info = await invoke<TerminalState>('terminal_state')
       // A font installed just now must not throw away what is being edited.
-      prefs ??= info.prefs
+      if (!prefs) {
+        prefs = info.prefs
+        scheme = info.wt?.scheme || 'Campbell'
+        fontSize = info.wt?.size ?? 12
+        loadPrompt()
+      }
       font ||= info.wt?.font ?? ''
       profile ||= info.wt?.profile ?? ''
       defaultTerminal = info.defaultTerminal
@@ -49,7 +76,9 @@
     message = ''
     saving = true
     try {
-      await invoke('terminal_save', { settings: { prefs, font, profile, defaultTerminal } })
+      // "Campbell" is what Windows Terminal uses when nothing is written: do not write it then.
+      const chosen = info?.wt && !info.wt.scheme && scheme === 'Campbell' ? '' : scheme
+      await invoke('terminal_save', { settings: { prefs, font, profile, defaultTerminal, scheme: chosen, fontSize } })
       message = 'Salvo. Abra um terminal novo para valer.'
       await load()
     } catch (e) {
@@ -95,10 +124,38 @@
 
   <form onsubmit={save}>
     <section class="card">
-      <h3>Prompt</h3>
+      <h3>Aparência e prévia</h3>
+      {#if shownScheme}
+        <TerminalPreview scheme={shownScheme} {font} size={fontSize || 12} {prompt} prediction={prefs.prediction} />
+      {/if}
+      {#if promptError}<p class="error">Prompt não desenhado: {promptError}</p>{/if}
+      {#if info.wt}
+        <div class="row" role="group" aria-label="Esquema de cores">
+          {#each info.schemes as item (item.name)}
+            <button type="button" aria-pressed={scheme === item.name} onclick={() => (scheme = item.name)}>
+              <span class="swatch" aria-hidden="true" style:background={item.background}>
+                {#each ['red', 'green', 'blue'] as color}<i style:background={item[color]}></i>{/each}
+              </span>
+              {item.name}
+            </button>
+          {/each}
+        </div>
+        <label>
+          Fonte
+          <select bind:value={font}>
+            {#if font && !info.installedFonts.includes(font)}<option value={font}>{font}</option>{/if}
+            {#if !font}<option value="">padrão do Windows Terminal</option>{/if}
+            {#each info.installedFonts as name}<option value={name}>{name}</option>{/each}
+          </select>
+        </label>
+        <label>
+          Tamanho da fonte
+          <input type="number" min="6" max="72" bind:value={fontSize} />
+        </label>
+      {/if}
       <label>
-        Tema do Oh My Posh
-        <input bind:value={prefs.theme} list="themes" placeholder="padrão: amro (do repo)" />
+        Tema do prompt (Oh My Posh)
+        <input bind:value={prefs.theme} onchange={loadPrompt} list="themes" placeholder="padrão: amro (do repo)" />
       </label>
       <datalist id="themes">
         {#each ['atomic', 'jandedobbeleer', 'paradox', 'powerlevel10k_rainbow', 'catppuccin_mocha'] as theme}
@@ -151,14 +208,6 @@
     <section class="card">
       <h3>Windows Terminal</h3>
       {#if info.wt}
-        <label>
-          Fonte
-          <select bind:value={font}>
-            {#if font && !info.installedFonts.includes(font)}<option value={font}>{font}</option>{/if}
-            {#if !font}<option value="">padrão do Windows Terminal</option>{/if}
-            {#each info.installedFonts as name}<option value={name}>{name}</option>{/each}
-          </select>
-        </label>
         <label>
           Shell que abre
           <select bind:value={profile}>
@@ -219,26 +268,17 @@
     display: grid;
     gap: 0;
   }
-  .card {
-    display: grid;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 0 12px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  h3 {
-    margin-bottom: 0;
-  }
-  label {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 360px);
-    align-items: center;
-    gap: 8px;
-  }
-  label.check {
+  .swatch {
     display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .swatch i {
+    width: 6px;
+    height: 12px;
+    border-radius: 2px;
   }
   .alias {
     width: 140px;
