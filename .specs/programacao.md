@@ -14,12 +14,15 @@ Gatilho: ao alterar configuração de terminal, perfil do PowerShell ou VS Code.
 9. Prévia de Nerd Font antes de instalar: o motor baixa um `.ttf` da versão fixada em `terminal.ps1`, só para a fonte escolhida, confere o SHA-256 e guarda em `%LOCALAPPDATA%\pc-config\fonts`. Trocar a versão exige atualizar os hashes.
 10. O tema do prompt é um `select` (mais um campo para outro nome): um `datalist` esconde as opções depois de escolher.
 
+11. Alteração não salva aparece numa barra fixa, com Salvar e Descartar. A prévia fica presa no topo enquanto as escolhas rolam (janela de 640 px de altura ou mais).
+
 ## VS Code
 1. Ver e instalar extensões de `vscode/extensions.txt`; aplicar e exportar `settings.json` e `keybindings.json`.
 5. Listar as extensões mais baixadas do Marketplace (e buscar), com descrição e número de instalações. Qualquer id do formato `publisher.nome` pode ser instalado; a tela avisa que é código de terceiros. Preview da aparência do VS Code fica de fora.
 2. Reusar o `vscode.ps1 -SoConfig`. Aplicar sempre faz `.bak`.
 3. Aplicar e exportar só aparecem depois do diff (`git diff`), com destaque para linhas com cara de segredo, e-mail ou caminho de usuário: o repo é público.
 4. O app não reescreve o `extensions.txt`: é uma lista curta, escolhida à mão.
+7. Três seções, uma por vez: extensões do repositório, busca no Marketplace e arquivos de configuração.
 6. Desinstalar extensão não pede confirmação (instalar de novo desfaz) e não mexe no `extensions.txt`.
 
 Fora daqui: git, SSH e WSL (`git.ps1`, `wsl.ps1`) até o dono pedir.

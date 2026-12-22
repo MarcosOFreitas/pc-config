@@ -15,6 +15,8 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 
 **Fase 5, pedidos do dono depois de usar** (2026-12-22). Desinstalar (com resquícios), extensões removíveis, lista ou blocos, filtros e animações, ícones do relógio claros, prévia de Nerd Font, abas Terminal e VS Code.
 
+**Fase 6, revisão de UI/UX** (2026-12-22). Barra lateral, menos controles e menos ruído, filtro nos ajustes, barra de salvar no Terminal, alternadores, seções no VS Code e contraste dos campos.
+
 ## Agora
 **Distribuição:** instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
 
@@ -29,5 +31,6 @@ timeline
     Fase 3 : Programação
     Fase 4 : Personalização e ajustes
     Fase 5 : Desinstalação e tela de apps
+    Fase 6 : Revisão de UI e UX
     Depois : instalador
 ```

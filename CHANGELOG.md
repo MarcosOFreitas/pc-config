@@ -10,6 +10,8 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - `shell.ps1` não perde o tamanho da fonte nem estraga nomes acentuados do Windows Terminal.
 
 ### Added
+- App desktop: barra lateral recolhível com as categorias, filtro de ajustes por estado, barra de alterações não salvas no Terminal, alternadores na Personalização e VS Code em três seções.
+- App desktop: ícone de desinstalar em cada app, bordas de campo visíveis e nome curto para app não instalado.
 - App desktop: desinstalar apps (só o desinstalador, ou completa com revisão dos resquícios) e extensões do VS Code.
 - App desktop, aba Aplicativos: lista ou blocos, filtro por estado, barra de ações na seleção e animações curtas.
 - App desktop, aba Terminal: prévia da Nerd Font antes de instalar.

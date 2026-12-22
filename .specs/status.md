@@ -101,6 +101,10 @@ Provado na fase 5 (2026-12-22):
 - App em modo dev, só olhando: lista, blocos, barra de seleção, menu do app, diálogo de desinstalar (cancelado), diálogo de revisão dos resquícios (com dados falsos), prévia da JetBrains Mono, ícones perto do relógio, botões de desinstalar extensão, tema claro.
 - Nada foi desinstalado na máquina do dono. Não testado: desinstalar pelos botões do app, purge de app de choco, npm, uv ou da Store, resquício que precisa de admin, desinstalar extensão, instalar fonte pela tela nova, chave do ícone do relógio.
 
+Fase 6 (2026-12-22), revisão de UI/UX pedida pelo dono (13 itens e barra lateral). Provado em modo dev, a 800, 1100 e 1920 px:
+- Telas por captura; barra lateral, categorias, busca e teclado (ordem e foco visível) por script; contraste dos campos e nomes curtos com teste.
+- Não testado: leitor de tela, zoom do sistema, salvar pelo Terminal e pelos alternadores novos (gravam na máquina), telas de erro e de carregamento.
+
 Armadilhas do app:
 - PowerShell 5.1 grava `{}`, não `null`, para comando que não devolveu nada (`return` seco, `$(if ...)` sem `else`): a tela entende como verdadeiro. Usar `return $null` e `else { $null }`.
 - `HideSCANetwork`, `HideSCAVolume` e esconder o idioma pelo registro não funcionam no build 26300.
@@ -113,6 +117,9 @@ Armadilhas do app:
 - Processo filho do pwsh 7 herda `PSModulePath` e quebra o 5.1: o Rust remove a variável.
 - O nome que o Windows mostra ("7-Zip") não sai do ID (`7zip.7zip`) e o módulo do winget pode faltar: o `uninstall.ps1` usa a entrada de desinstalação que sumiu.
 - `bind:group` não agrupa entre instâncias de um componente: marcar um app desmarcava o outro.
+- Elemento `position: absolute` sem pai posicionado (texto só para leitor de tela) estica a página e cria uma segunda barra de rolagem.
+- `position: sticky` não passa da própria linha num item de grid: o cartão da prévia é `flex` em coluna.
+- Gravar um `.svelte` com o `vite` no ar pode fazê-lo ler o arquivo vazio e deixar a janela em branco: `touch` no arquivo resolve.
 - Criar janela dentro de handler de evento trava no Windows: criar em outra thread.
 - `svelte-check` com TypeScript 7 pede content mapper: TypeScript fica em `~6.0`.
 

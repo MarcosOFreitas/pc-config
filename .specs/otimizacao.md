@@ -14,6 +14,9 @@ Gatilho: ao alterar debloat, energia, desempenho ou preferências do Windows.
 10. Preset só marca os itens; quem aplica é o usuário. `seguro`: risco baixo e tudo com desfazer. `recomendado`: risco baixo e inclui o `seguro`. O `tests.ps1` cobra isso.
 11. Há um botão de ponto de restauração. O Windows cria um por 24 h e ignora o resto só com aviso: a resposta vem da lista de pontos (`New-RestorePoint`), nunca do comando.
 
+12. Filtro por estado (todos, não aplicados, aplicados). Aplicar nunca atinge item escondido pelo filtro.
+13. Item com `restart: true` não repete "reiniciar" na descrição: a tela já acrescenta o aviso.
+
 ## Formato do `tweaks.json`
 Três listas: `tweaks`, `presets` (`id`, `title`, `description`, `tweaks` com ids) e `settings` (ver `.specs/personalizacao.md`).
 

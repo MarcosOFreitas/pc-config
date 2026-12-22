@@ -42,6 +42,7 @@ Sai com 1 se algo falhar. Cada bug corrigido ganha uma asserção que falha no c
 | `app/tests/ansi.test.ts` (`npm test`): cores do prompt na prévia | Prévia ilegível |
 | Resquícios: só nome exato; genérico, em uso, junção ou fora das pastas conhecidas é recusado, também na remoção | Apagar o que não é do app desinstalado |
 | Ícones da bandeja só de programas que existem; GUIDs de pasta resolvidos | Lista cheia de versões antigas |
+| `app/tests/theme.test.ts`: borda de campo com 3:1 nos dois temas | Campo que não se acha |
 | `cargo test`: o `apps.json` é regravado byte a byte e as operações de categoria | Edição que estraga a lista |
 | `vscode-diff` aponta chave e `vscode-apply` guarda `.bak` (`APPDATA` temporário) | Segredo no repo público; configuração perdida |
 | Aplicar, detectar e desfazer em chaves de teste | Desfazer que não restaura o valor anterior |

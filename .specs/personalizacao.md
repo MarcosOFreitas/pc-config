@@ -9,6 +9,7 @@ Gatilho: ao alterar barra de tarefas, ícones do sistema ou da bandeja, área de
 5. O `mac-island-dock` substitui a barra e o próprio dock avisa para não combinar com mods que mudam a barra: a tela mostra o aviso quando ele está ativo.
 6. Ícones de apps na bandeja: `HKCU\Control Panel\NotifyIconSettings` (`IsPromoted`), um item por programa. O registro lembra tudo que já teve ícone: mostrar só o que ainda existe no disco, com o nome do executável (`FileDescription`) e o ícone guardado (`IconSnapshot`). Os caminhos vêm com GUIDs de pasta. A tela desenha o canto da barra para mostrar o efeito.
 7. Reiniciar o Explorer só pelo botão, nunca sozinho.
+8. Escolha com até três opções é um alternador; com mais, lista. Controle que não pode ser usado (mod ausente) não é desenhado: um aviso diz quais são.
 
 ## Formato de `settings` no `tweaks.json`
 `id` (`a-z0-9-`), `group`, `title`, `default` (o padrão do Windows), `options` (`value` inteiro e `label`), `restart` opcional e um destino: `path` + `name` (em `HKCU`, `DWord`), `mod` + `name` (configuração de mod do Windhawk) ou `special: autohide`.

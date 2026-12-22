@@ -39,6 +39,11 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 3. A barra de ações aparece quando há seleção e mostra só o que se aplica. Em cada app: instalar ou atualizar, o ícone de desinstalar (se instalado) e o menu `⋯` (mover, tirar da lista).
 4. Animação só em resposta a um clique, curta, e nenhuma quando o Windows pede menos movimento.
 
+5. As categorias ficam na barra lateral, como subitens de Aplicativos. Ela recolhe para ícones abaixo de 900 px (o botão troca e a escolha é guardada); recolhida, um seletor de categoria aparece na tela.
+6. Só o que foge do normal é desenhado: "Instalado" é dito apenas ao leitor de tela, o gerenciador só aparece quando não é o winget, e o ID fica na dica do nome. App não instalado e sem `nome` mostra a parte do ID que nomeia o app (`Get-ShortName`).
+7. Os ícones da última leitura ficam no `localStorage` e aparecem enquanto os novos são lidos.
+8. Janela larga: o conteúdo não passa de 1100 px, menos na vista em blocos.
+
 ## Desinstalar
 1. Pelo próprio gerenciador (`winget`, `choco`, `npm`, `uv`), sempre com confirmação. A entrada continua no `apps.json`.
 2. Duas formas: só desinstalar, ou completa (`purge`), que depois lista o que sobrou. Nada é apagado sem o usuário marcar e confirmar.
