@@ -23,6 +23,9 @@ function Get-State { (powershell.exe -NoProfile -ExecutionPolicy Bypass -File $e
 $all = @(Get-Tweak)
 $before = @{}
 foreach ($t in $all) { $before[$t.id] = Get-Snapshot $t }
+# Already on before we touched it: nothing is saved, so undo gives the Windows default instead.
+$already = @($all | Where-Object { -not $_.appx -and (Test-Tweak $_) -eq $true } | ForEach-Object id)
+Write-Host "ja vinham aplicados: $($already -join ', ')"
 
 Write-Host '==> aplicar tudo'
 Invoke-Engine 'apply' $all.id
@@ -32,9 +35,10 @@ Write-Host "nao detectados como aplicados: $(($applied | Where-Object { $_.appli
 Write-Host '==> desfazer tudo que tem desfazer'
 $undoable = @($all | Where-Object { -not $_.appx })
 Invoke-Engine 'undo' $undoable.id
-$different = @(foreach ($t in $undoable) {
+$compared = @($undoable | Where-Object { $already -notcontains $_.id })
+$different = @(foreach ($t in $compared) {
         $now = Get-Snapshot $t
         if ($now -ne $before[$t.id]) { Write-Host "  DIFERENTE $($t.id)`n    antes: $($before[$t.id])`n    agora: $now"; $t.id }
     })
-Write-Host "desfazer: $($undoable.Count - $different.Count) de $($undoable.Count) iguais ao estado anterior"
+Write-Host "desfazer: $($compared.Count - $different.Count) de $($compared.Count) iguais ao estado anterior"
 exit ([int][bool]$different)
