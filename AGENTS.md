@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Project
-Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; the Aplicativos and Otimização tabs work, Programação is not written yet.
+Windows 11 machine setup in PowerShell, becoming a desktop app (Tauri 2 + Svelte 5) with tabs Aplicativos, Otimização and Programação. The app lives in `app/` and calls `engine.ps1`; the three tabs work; a release installer is still missing.
 
 Tamanho: médio
 
@@ -26,6 +26,7 @@ cd app; npm install; npm run tauri dev          # run the app
 - Scripts must run on **Windows PowerShell 5.1** (a fresh machine has no pwsh yet). No `??`, `?.`, ternary, `-AsHashtable`. Only `profile.ps1` is pwsh-only.
 - Every script is idempotent: skip what is already installed/configured; back up a user file as `.bak` before overwriting it.
 - Windows tweaks live only in `tweaks.json` (format in `.specs/otimizacao.md`); `debloat.ps1` and `windows.ps1` apply them through `tweaks.ps1`.
+- Terminal preferences and Windows Terminal edits go through `terminal.ps1`; `profile.ps1` reads `%APPDATA%\pc-config\terminal.json` with it.
 - App list lives only in `apps.json`. Order per entry: `uv` > `winget` > `choco`. Store IDs (`9XXXXXXXXXXX`) use `--source msstore`.
 - Python tools and interpreter go through `uv`, never pip/winget Python. `windows.ps1` enforces it with `PIP_REQUIRE_VIRTUALENV=1` and `UV_PYTHON_PREFERENCE=only-managed`.
 - `profile.ps1` is loaded from `$PROFILE` by path: do not move or rename it.

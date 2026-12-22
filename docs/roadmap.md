@@ -9,11 +9,10 @@ Gatilho: fim de cada fase ou mudança de prioridade.
 
 **Fase 2, aba Otimização** (2026-12-22). `tweaks.json` extraído de `debloat.ps1` e `windows.ps1`, com detectar, aplicar e desfazer. Regras em `.specs/otimizacao.md`.
 
-## Agora
-**Fase 3, aba Programação.** Terminal e VS Code. Regras em `.specs/programacao.md`.
+**Fase 3, aba Programação** (2026-12-22). Terminal (tema, histórico, autocomplete, aliases, fonte, shell, outros terminais) e VS Code (extensões, settings). Regras em `.specs/programacao.md`.
 
-## Mais tarde
-Distribuição: instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
+## Agora
+**Distribuição:** instalador publicado no GitHub Releases e `bootstrap.ps1` abrindo o app. Sem assinatura de código, o SmartScreen avisa na primeira execução.
 
 Ordem das fases:
 

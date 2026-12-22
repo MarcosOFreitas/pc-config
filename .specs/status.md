@@ -58,7 +58,7 @@ Cortados e por quê:
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização e Programação: `docs/roadmap.md` e `docs/adr/`.
-- Fases 0, 1 e 2 feitas: abas Aplicativos e Otimização. Próximo passo: fase 3 (Programação).
+- Fases 0 a 3 feitas: abas Aplicativos, Otimização e Programação.
 - O UniGetUI (já no `apps.json`) cobre boa parte da aba Aplicativos; o dono quer a própria.
 
 Provado na fase 1 (2026-12-22, modo dev):
@@ -81,6 +81,11 @@ Provado na fase 2 (2026-12-22):
 - Não testado: aplicar ou desfazer pelo botão do app (UAC), remover app de verdade (o Sandbox não tem apps da Store), ponto de restauração criado com sucesso.
 - O Sandbox achou dois erros no desfazer de energia (valor gravado no plano errado; padrão escrito sobre o que nunca foi aplicado), os dois com teste.
 - Máquina do dono: o `debloat.ps1` antigo criava um plano "Desempenho Máximo" por execução; há cerca de 15 cópias (`powercfg /list`). O atual não cria mais; as antigas não foram apagadas.
+
+Provado na fase 3 (2026-12-22):
+- App em modo dev: alias salvo pela tela, executado num `pwsh` real; `settings.json` do Windows Terminal intacto.
+- Sandbox (`shell,vscode,programacao`): `shell.ps1` sem erro, opcionais fora da instalação, fonte instalada pela fila. Achou a fonte "NF" não listada e o `-InstalarAntes` sem `--source` (corrigidos, com teste; sem nova rodada ainda). Por isso VS Code, extensão e preferências não foram provados no Sandbox.
+- No Sandbox, o Controle de Aplicativo bloqueia o `zoxide` do winget e o pacote `wget` do choco falha.
 
 Armadilhas do app:
 - `uv python list --managed-python` falha se `UV_PYTHON_PREFERENCE` existe (tem teste).
