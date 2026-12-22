@@ -48,10 +48,15 @@
 <li style:view-transition-name={id} class={{ picked }}>
   <span class="pick"><input type="checkbox" checked={picked} onchange={ontoggle} aria-label={`Selecionar ${app.name}`} /></span>
   <span class="art"><AppIcon name={app.name} src={icon} /></span>
-  <span class="name" title={app.id}>{app.name}<small>{app.manager} · {app.id}{app.optional ? ' · opcional' : ''}</small></span>
+  <span class="name" title={`${app.manager} · ${app.id}`}>
+    {app.name}
+    <!-- winget is the rule: only the others are worth saying. -->
+    <small>{[app.manager === 'winget' ? '' : app.manager, app.optional ? 'opcional' : ''].filter(Boolean).join(' · ')}</small>
+  </span>
   <span class="version muted">{app.version ?? ''}{app.latest ? ` → ${app.latest}` : ''}</span>
   <span class="actions">
-    <span class={['badge', { ok: app.installed && !app.update, warn: app.update }]}>{status}</span>
+    <!-- Installed is the rule: said to screen readers, drawn only when it is something else. -->
+    <span class={['badge', { warn: app.update, 'sr-only': app.installed && !app.update }]}>{status}</span>
     {#if app.installed !== true || app.update}
       <button class="small" onclick={() => onrun(app.update ? 'update' : 'install')} disabled={busy}>
         {app.update ? 'Atualizar' : 'Instalar'}
@@ -97,10 +102,6 @@
   /* Three short dots: heavier than the other icons so they read. */
   [popovertarget] :global(svg) {
     stroke-width: 3;
-  }
-  .remove:hover:enabled {
-    color: var(--warn);
-    border-color: var(--warn);
   }
   li.picked {
     background: var(--surface-2);

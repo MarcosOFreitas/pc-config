@@ -185,6 +185,31 @@ button.quiet {
   border-color: transparent;
 }
 
+button.remove:hover:enabled {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+/* Text that gives way to its icon in a narrow window. */
+@media (max-width: 899px) {
+  .wide-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .card .field {
   display: grid;
   grid-template-columns: minmax(0, 220px) auto;
@@ -318,6 +343,10 @@ ul.items li + li {
 .name small {
   display: block;
   color: var(--muted);
+}
+
+.name small:empty {
+  display: none;
 }
 
 .actions {

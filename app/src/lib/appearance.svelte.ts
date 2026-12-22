@@ -7,6 +7,8 @@ export type Settings = {
   grayLogos: boolean
   /** How the Aplicativos tab draws the apps. */
   layout: 'list' | 'grid'
+  /** Sidebar with icons only; null follows the window width. */
+  collapsed: boolean | null
 }
 
 export const textSizes = [
@@ -16,7 +18,7 @@ export const textSizes = [
   [18, 'Muito grande'],
 ] as const
 
-const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false, layout: 'list' }
+const defaults: Settings = { theme: 'system', textSize: 14, grayLogos: false, layout: 'list', collapsed: null }
 
 function load(): Settings {
   try {

@@ -20,6 +20,7 @@
     grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
     close: 'M6 6l12 12 M18 6L6 18',
     chevron: 'M6 14l6-6 6 6',
+    panel: 'M4 5h16v14H4z M9 5v14',
     shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',
   }
   export type IconName = keyof typeof paths

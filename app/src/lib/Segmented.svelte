@@ -25,7 +25,7 @@
   {#each options as option (option.value)}
     <label class={{ on: value === option.value }}>
       <input type="radio" {name} checked={value === option.value} onchange={() => onchange(option.value)} />
-      {#if option.icon}<Icon name={option.icon} />{/if}{option.label}
+      {#if option.icon}<Icon name={option.icon} />{/if}<span>{option.label}</span>
     </label>
   {/each}
 </div>
@@ -80,6 +80,16 @@
     position: absolute;
     opacity: 0;
     pointer-events: none;
+  }
+  /* A narrow window keeps the icon; the text stays for screen readers. */
+  @media (max-width: 899px) {
+    label :global(svg + span) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     i,

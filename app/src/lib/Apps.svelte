@@ -8,6 +8,7 @@
   import AppItem from './AppItem.svelte'
   import Icon from './Icon.svelte'
   import JobPanel from './JobPanel.svelte'
+  import { nav } from './nav.svelte'
   import Segmented from './Segmented.svelte'
   import { key, type AppList, type Found, type JobLine, type JobState, type Leftover, type ListedApp } from './types'
   import UninstallDialogs from './UninstallDialogs.svelte'
@@ -21,7 +22,14 @@
   ] as const
 
   let list = $state<AppList | null>(null)
-  let icons = $state<Record<string, string>>({})
+  function lastIcons(): Record<string, string> {
+    try {
+      return JSON.parse(localStorage.getItem('icons') ?? '{}')
+    } catch {
+      return {}
+    }
+  }
+  let icons = $state(lastIcons())
   let loading = $state(false)
   let error = $state('')
   let selected = $state<string[]>([])
@@ -40,8 +48,8 @@
 
   let dialog: AddDialog
 
-  // '' shows every category; bulk actions act on what is shown.
-  let view = $state('')
+  // Bulk actions act on what is shown.
+  const view = $derived(nav.view)
   type Filter = 'all' | 'installed' | 'updates' | 'missing'
   let filter = $state<Filter>('all')
   const matches: Record<Filter, (a: ListedApp) => boolean> = {
@@ -118,7 +126,7 @@
         const name = answer.trim()
         await invoke('add_category', { name })
         list?.categories.push({ name, apps: [] })
-        view = name
+        nav.view = name
       },
     })
 
@@ -130,7 +138,7 @@
       confirm: async () => {
         await invoke('remove_category', { name })
         if (list) list.categories = list.categories.filter((c) => c.name !== name)
-        view = ''
+        nav.view = ''
       },
     })
 
@@ -166,9 +174,16 @@
     error = ''
     try {
       list = await invoke<AppList>('list_apps')
-      // Slower than the list: rows show the initial until the icons arrive.
+      // Slower than the list: the icons of the last time stand in until these arrive.
       invoke<Record<string, string>>('icons')
-        .then((found) => (icons = found))
+        .then((found) => {
+          icons = found
+          try {
+            localStorage.setItem('icons', JSON.stringify(found))
+          } catch {
+            // Too big for the window's storage: they are read again next time.
+          }
+        })
         .catch(() => {})
     } catch (e) {
       error = String(e)
@@ -242,7 +257,16 @@
     searched = ''
   }
 
+  $effect(() => {
+    nav.categories = list?.categories.map((c) => ({ name: c.name, count: c.apps.length })) ?? []
+  })
+
   onMount(() => {
+    nav.pick = (name) => {
+      nav.view = name
+      clearSearch()
+    }
+    nav.add = newCategory
     const listeners = [listen('job', readJob), listen('reload', load)]
     readJob()
     load()
@@ -255,7 +279,9 @@
     <h2>Aplicativos</h2>
     <p>{apps.filter((a) => a.installed).length} de {apps.length} instalados · {apps.filter((a) => a.update).length} com atualização</p>
     <button onclick={() => dialog.open(undefined, view)} disabled={!list}><Icon name="plus" />Adicionar por comando</button>
-    <button onclick={load} disabled={loading}><Icon name="refresh" />{loading ? 'Lendo…' : 'Recarregar'}</button>
+    <button onclick={load} disabled={loading} title="Recarregar">
+      <Icon name="refresh" /><span class="wide-only">{loading ? 'Lendo…' : 'Recarregar'}</span>
+    </button>
   </div>
   <form class="row" role="search" onsubmit={search}>
     <input type="search" bind:value={query} aria-label="Buscar aplicativo" placeholder="Buscar em winget, Store, Chocolatey, npm e PyPI" />
@@ -264,17 +290,21 @@
   </form>
 </header>
 
+{#snippet asAdmin()}
+  <label class="check"><input type="checkbox" bind:checked={admin} /> Como administrador</label>
+{/snippet}
+
 {#if !searched && list}
-  <div class="row chips" role="group" aria-label="Categorias">
-    <button aria-pressed={view === ''} onclick={() => (view = '')}>Todas</button>
-    {#each list.categories as category (category.name)}
-      <button aria-pressed={view === category.name} onclick={() => (view = category.name)}>
-        {category.name} <span class="muted">{category.apps.length}</span>
-      </button>
-    {/each}
-    <button class="quiet" onclick={newCategory} disabled={loading}><Icon name="plus" />Nova categoria</button>
-  </div>
   <div class="row toolbar">
+    {#if nav.collapsed}
+      <select aria-label="Categoria" bind:value={nav.view}>
+        <option value="">Todas as categorias</option>
+        {#each list.categories as category (category.name)}
+          <option value={category.name}>{category.name} ({category.apps.length})</option>
+        {/each}
+      </select>
+      <button onclick={newCategory} disabled={loading} title="Nova categoria" aria-label="Nova categoria"><Icon name="plus" /></button>
+    {/if}
     <Segmented
       name="filter"
       label="Mostrar"
@@ -287,8 +317,23 @@
       ]}
       onchange={(next) => (filter = next)}
     />
+  </div>
+  <div class="row toolbar">
+    <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
+      <Icon name="update" />{view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
+    </button>
+    {#if view}
+      <button onclick={() => run('install', missing.map(key))} disabled={job.running || !missing.length}>
+        <Icon name="download" />Instalar os que faltam ({missing.length})
+      </button>
+    {/if}
+    {@render asAdmin()}
     <span class="spacer"></span>
-    <label class="check"><input type="checkbox" bind:checked={admin} /> Como administrador</label>
+    {#if view && view !== 'Terminal'}
+      <button class="quiet" onclick={() => deleteCategory(view, inCategory[0]?.apps.length ?? 0)} disabled={loading}>
+        <Icon name="trash" />Excluir categoria
+      </button>
+    {/if}
     <Segmented
       name="layout"
       label="Visualização"
@@ -299,21 +344,6 @@
       ]}
       onchange={setLayout}
     />
-  </div>
-  <div class="row">
-    <button onclick={() => run('update', updates.map(key))} disabled={job.running || !updates.length}>
-      <Icon name="update" />{view ? 'Atualizar a categoria' : 'Atualizar todos'} ({updates.length})
-    </button>
-    {#if view}
-      <button onclick={() => run('install', missing.map(key))} disabled={job.running || !missing.length}>
-        <Icon name="download" />Instalar os que faltam ({missing.length})
-      </button>
-      {#if view !== 'Terminal'}
-        <button class="quiet" onclick={() => deleteCategory(view, inCategory[0]?.apps.length ?? 0)} disabled={loading}>
-          <Icon name="trash" />Excluir categoria
-        </button>
-      {/if}
-    {/if}
   </div>
 {/if}
 
@@ -403,20 +433,23 @@
     <div class="selection" role="region" aria-label="Ações nos selecionados">
       <strong aria-live="polite">{picked.length} {picked.length === 1 ? 'selecionado' : 'selecionados'}</strong>
       {#if toInstall.length}
-        <button class="primary" onclick={() => run('install', toInstall.map(key))} disabled={job.running}>
+        <button class="primary small" onclick={() => run('install', toInstall.map(key))} disabled={job.running}>
           <Icon name="download" />Instalar ({toInstall.length})
         </button>
       {/if}
       {#if toUpdate.length}
-        <button onclick={() => run('update', toUpdate.map(key))} disabled={job.running}>
+        <button class="small" onclick={() => run('update', toUpdate.map(key))} disabled={job.running}>
           <Icon name="update" />Atualizar ({toUpdate.length})
         </button>
       {/if}
       {#if toRemove.length}
-        <button onclick={() => uninstall(toRemove)} disabled={job.running}><Icon name="trash" />Desinstalar ({toRemove.length})</button>
+        <button class="small" onclick={() => uninstall(toRemove)} disabled={job.running}>
+          <Icon name="trash" />Desinstalar ({toRemove.length})
+        </button>
       {/if}
-      <button class="quiet" onclick={() => (selected = inView.map(key))}>Selecionar todos</button>
-      <button class="quiet" onclick={() => (selected = [])}>Limpar</button>
+      {#if toInstall.length || toUpdate.length}{@render asAdmin()}{/if}
+      <button class="small quiet" onclick={() => (selected = inView.map(key))}>Todos</button>
+      <button class="small quiet" onclick={() => (selected = [])}>Limpar</button>
     </div>
   {/if}
 {/if}
@@ -448,7 +481,6 @@
   input[type='search'] {
     flex: 1;
   }
-  .chips,
   .toolbar {
     margin-bottom: 10px;
   }
@@ -470,22 +502,21 @@
   }
   ul.apps.grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 10px;
     background: none;
     border: 0;
   }
   ul.apps.grid :global(li) {
     grid-template-areas:
-      'art . pick'
-      'name name name'
-      'version version version'
+      'art name pick'
+      'art version pick'
       'actions actions actions';
-    grid-template-columns: auto 1fr auto;
-    grid-template-rows: auto 1fr auto auto;
-    align-content: start;
-    gap: 8px;
-    padding: 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    gap: 2px 10px;
+    padding: 10px 12px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -495,7 +526,8 @@
     background: var(--surface-2);
   }
   ul.apps.grid :global(.actions) {
-    justify-content: space-between;
+    justify-content: flex-end;
+    gap: 6px;
   }
   ul.apps.grid :global(.badge) {
     margin-right: auto;

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { applySettings, settings } from './lib/appearance.svelte'
   import Apps from './lib/Apps.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
+  import { nav } from './lib/nav.svelte'
   import Personalization from './lib/Personalization.svelte'
   import Programming from './lib/Programming.svelte'
   import Settings from './lib/Settings.svelte'
@@ -23,14 +25,58 @@
     tab = name
     if (!opened.includes(name)) opened.push(name)
   }
+
+  // A narrow window starts with icons only; the button overrides it and is remembered.
+  const small = window.matchMedia('(max-width: 899px)')
+  let narrow = $state(small.matches)
+  small.addEventListener('change', () => (narrow = small.matches))
+  const collapsed = $derived(settings.collapsed ?? narrow)
+  $effect(() => {
+    nav.collapsed = collapsed
+  })
+
+  function toggle() {
+    settings.collapsed = !collapsed
+    applySettings()
+  }
 </script>
 
-<nav aria-label="Seções">
-  <h1>PC-Config</h1>
-  {#each tabs as [name, icon]}
-    <button class={{ active: tab === name, last: name === 'Ajustes' }} aria-current={tab === name} onclick={() => open(name)}>
-      <Icon name={icon} />{name}
+<nav aria-label="Seções" class={{ collapsed }}>
+  <div class="top">
+    {#if !collapsed}<h1>PC-Config</h1>{/if}
+    <button
+      class="toggle"
+      onclick={toggle}
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? 'Expandir a barra lateral' : 'Recolher a barra lateral'}
+      title={collapsed ? 'Expandir' : 'Recolher'}
+    >
+      <Icon name="panel" />
     </button>
+  </div>
+  {#each tabs as [name, icon]}
+    <button
+      class={['tab', { active: tab === name, last: name === 'Ajustes' }]}
+      aria-current={tab === name ? 'page' : undefined}
+      aria-label={collapsed ? name : undefined}
+      title={collapsed ? name : undefined}
+      onclick={() => open(name)}
+    >
+      <Icon name={icon} />{#if !collapsed}{name}{/if}
+    </button>
+    {#if name === 'Aplicativos' && tab === name && !collapsed && nav.categories.length}
+      <ul aria-label="Categorias">
+        <li><button aria-current={nav.view === ''} onclick={() => nav.pick('')}>Todas</button></li>
+        {#each nav.categories as category (category.name)}
+          <li>
+            <button aria-current={nav.view === category.name} onclick={() => nav.pick(category.name)}>
+              <span>{category.name}</span><small>{category.count}</small>
+            </button>
+          </li>
+        {/each}
+        <li><button onclick={() => nav.add()}><Icon name="plus" />Nova categoria</button></li>
+      </ul>
+    {/if}
   {/each}
 </nav>
 
@@ -40,7 +86,7 @@
   {#if opened.includes('Personalização')}<div hidden={tab !== 'Personalização'}><Personalization /></div>{/if}
   {#if opened.includes('Terminal')}<div hidden={tab !== 'Terminal'}><Programming section="Terminal" /></div>{/if}
   {#if opened.includes('VS Code')}<div hidden={tab !== 'VS Code'}><Programming section="VS Code" /></div>{/if}
-  {#if tab === 'Ajustes'}<Settings />{/if}
+  {#if tab === 'Ajustes'}<div><Settings /></div>{/if}
 </main>
 
 <style>
@@ -53,21 +99,49 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    min-width: 200px;
-    padding: 16px 12px;
+    width: 210px;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 12px;
     background: var(--surface);
     border-right: 1px solid var(--border);
   }
+  nav.collapsed {
+    width: 60px;
+    padding: 12px 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    nav {
+      transition: width 180ms ease-out;
+    }
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .collapsed .top {
+    justify-content: center;
+  }
   h1 {
     font-size: 1.07rem;
-    margin: 0 0 16px 10px;
+    margin: 0 0 0 10px;
+    white-space: nowrap;
   }
   nav button {
+    flex: none;
     justify-content: flex-start;
     gap: 10px;
     background: none;
     border-color: transparent;
     color: var(--muted);
+    white-space: nowrap;
+  }
+  nav .toggle,
+  nav.collapsed .tab {
+    justify-content: center;
+    padding: 8px;
   }
   nav button.active {
     background: var(--surface-2);
@@ -76,8 +150,38 @@
   nav button.last {
     margin-top: auto;
   }
+  ul {
+    list-style: none;
+    margin: 0 0 4px 18px;
+    padding: 0 0 0 8px;
+    border-left: 1px solid var(--border);
+  }
+  ul button {
+    width: 100%;
+    padding: 3px 10px;
+    gap: 6px;
+  }
+  ul span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  ul small {
+    margin-left: auto;
+  }
+  ul button[aria-current='true'] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+  }
   main {
+    /* Holds the hidden-text spans: without it they stretch the page itself. */
+    position: relative;
     overflow-y: auto;
     padding: 0 24px 24px;
+  }
+  /* Long rows are hard to follow on a wide screen; tiles use all of it. */
+  main > :global(div:not(:has(ul.grid))) {
+    max-width: 1100px;
+    margin-inline: auto;
   }
 </style>
