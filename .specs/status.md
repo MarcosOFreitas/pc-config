@@ -32,13 +32,13 @@ Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback ch
 - **Widgets:** removidos pelo pacote `MicrosoftWindows.Client.WebExperience` (o `TaskbarDa` é bloqueado pelo UCPD).
 - **VS Code:** Python com Ruff, JS/TS com Prettier + ESLint, Rust com rust-analyzer + clippy; formata e corrige ao salvar; tema Dracula, ícones Material.
 
-## Windhawk (17 mods no `mods.json`) — escolhas e cortes
-Mods: ver `windhawk/mods.json`. Eixos: Explorer (`gpu-accelerated-explorer-view`, `windows-11-file-explorer-styler` tema Matter, `file-operation-styler`, `file-hover-info`, `explorer-details-better-file-sizes`, `fix-explorer-white-flash`, `remove-context-menu-items`, `paste-clipboard-content-to-explorer`, `win-e-reuse-explorer`), sistema (`dark-menus`, `invisible-borders`, `modern-run-dialog-ui`, `modernize-folder-picker-dialog`, `overhaulded-alt-tab` com `Behavior.MonitorFilter=Cursor`, `macos-minimize-animation`, `smart-process-priority-ram-optimizer`, `taskbar-button-click`).
+## Windhawk (16 mods no `mods.json`) — escolhas e cortes
+Mods: ver `windhawk/mods.json`. Eixos: Explorer (`gpu-accelerated-explorer-view`, `windows-11-file-explorer-styler` tema Matter, `file-operation-styler`, `file-hover-info`, `explorer-details-better-file-sizes`, `fix-explorer-white-flash`, `remove-context-menu-items`, `paste-clipboard-content-to-explorer`, `win-e-reuse-explorer`), sistema (`dark-menus`, `invisible-borders`, `modern-run-dialog-ui`, `modernize-folder-picker-dialog`, `macos-minimize-animation`, `smart-process-priority-ram-optimizer`, `taskbar-button-click`).
 
 Cortados e por quê:
 - `windows-11-taskbar-styler`, `taskbar-dock-animation-plus`, `taskbar-tray-system-icon-tweaks`: o `mac-island-dock` em modo dock avisa para não combinar com mods que mudam a barra; ampliação e bandeja já são do dock/ilha.
 - `windows-11-notification-center-styler`, `dynamic-island-for-windows`, `recycle-bin-tray`, `taskbar-volume-control`: a ilha já tem central de notificações, ilha, lixeira e volume pela roda do mouse.
-- `alt-tab-per-monitor`: o `overhaulded-alt-tab` faz o mesmo com `MonitorFilter=Cursor`. `drag-to-delete`, `mac-magnifying-cursor`: o dono não quis.
+- `overhaulded-alt-tab`, `alt-tab-per-monitor`: o Alt+Tab é o do Smooth (`alt_tab` em `%LOCALAPPDATA%\Smooth\config.toml`). `drag-to-delete`, `mac-magnifying-cursor`: o dono não quis.
 - `file-explorer-content-animation`: `duration=450`, `navigationDelay=140` e `firstOpenDelay=500` deixavam o Explorer visivelmente mais lento.
 - O dono é sensível a lentidão: cada mod de Explorer é mais um gancho no `explorer.exe`. Instalar um de cada vez. Avaliado e **não** adotado: `translucent-windows` (opcional, pode pesar), `windows-animations` e `winui-context-menu-animation` (animações somam atraso).
 - Se o Explorer ficar lento: `Ctrl+Alt+F9` alterna a lista do `gpu-accelerated-explorer-view` com a nativa.
@@ -65,7 +65,7 @@ Cortados e por quê:
 
 ## Smooth, WinRust e Flow Launcher (2026-12-26)
 - `extras.ps1` (ver `extras.md`). O dono testou e **ficou com o Smooth**; o `mac-island-dock` saiu do `mods.json` e foi desligado na máquina. WinRust fica só em modo de teste.
-- Em aberto: o `overhaulded-alt-tab` continua instalado, e o Smooth também troca o Alt+Tab.
+- Alt+Tab: o dono escolheu o do Smooth; o `overhaulded-alt-tab` saiu do `mods.json` e foi desligado na máquina.
 - Flow Launcher saiu do `apps.json`: o dono desinstalou e usa a busca rápida do `rustyfiles` (Alt+Space).
 - Visto na máquina do dono: 12 mods instalados, contra 18 no `mods.json`; reexportar quando o dono confirmar que os 6 saíram de propósito.
 

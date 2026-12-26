@@ -17,7 +17,7 @@ Baixar o Smooth e o WinRust, que não estão no winget nem no choco, rodá-los e
 ## Conflitos
 | Item | Bate com |
 |---|---|
-| Smooth instalado | `mac-island-dock` (retirado do `mods.json`), `overhaulded-alt-tab` (o Smooth tem `alt_tab` em `config.toml`, tabela `[general]`), barra e Alt+Tab do `rustyfiles` se ligados |
+| Smooth instalado | `mac-island-dock` (retirado do `mods.json`), `overhaulded-alt-tab` (retirado do `mods.json`; o Alt+Tab é o do Smooth), barra e Alt+Tab do `rustyfiles` se ligados |
 | WinRust `topbar` | `mac-island-dock`, Smooth |
 | WinRust `rust-explorer` | `rustyfiles` (mesmas chaves de abrir pasta) |
 | WinRust `rust-search` | `rustyfiles` (Alt+Space) |

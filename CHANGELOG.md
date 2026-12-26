@@ -24,7 +24,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 
 ### Removed
 - Flow Launcher saiu da lista padrão: o `rustyfiles` já faz a busca rápida.
-- Mod `mac-island-dock` saiu do `windhawk\mods.json`: o Smooth é a barra agora.
+- Mods `mac-island-dock` e `overhaulded-alt-tab` saíram do `windhawk\mods.json`: a barra e o Alt+Tab são do Smooth.
 - App desktop, aba Otimização: mais de 60 ajustes novos (telemetria, privacidade, IA, anúncios, animações, jogos, atualizações e outros), categorias na barra lateral, risco alto com confirmação, filtro por nível, selo "Recomendado" e presets Privacidade, Sem IA, Sem animações e Jogos.
 - App desktop: **Recomendados** na aba Aplicativos, com os apps mais baixados e os de uso comum por categoria.
 - App desktop: exportar e importar a lista de apps, e "Instalar os que faltam" também na vista com todas as categorias.
