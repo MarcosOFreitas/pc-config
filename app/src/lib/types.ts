@@ -20,7 +20,16 @@ export type Found = {
   installed: boolean
 }
 
-export type JobState = { running: boolean; action: string; total?: number; lines: string[] }
+export type JobState = {
+  running: boolean
+  action: string
+  total?: number
+  lines: string[]
+  /** The queue ends after the current item. */
+  stopping?: boolean
+  /** The current item can be killed: an elevated one cannot. */
+  forceable?: boolean
+}
 
 export type Tweak = {
   id: string
@@ -58,6 +67,7 @@ export type JobLine = {
   status?: 'running' | 'ok' | 'fail'
   log?: string
   done?: boolean
+  cancelled?: boolean
   admin?: boolean
   failed?: string[]
   error?: string

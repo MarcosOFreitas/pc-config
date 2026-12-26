@@ -7,8 +7,9 @@ mod seed;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
-use std::sync::Mutex;
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::{mpsc, Mutex};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -16,6 +17,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// A query that answers no more: a hung winget or choco would spin the window forever.
+const QUERY_LIMIT: Duration = Duration::from_secs(300);
 
 /// The running (or last) install/update or tweak batch. It lives here because the window may be closed to the
 /// tray while it runs.
@@ -29,6 +32,11 @@ struct JobState {
     /// Items in the batch, for the progress bar.
     total: usize,
     lines: Vec<String>,
+    /// The queue ends after the current item.
+    stopping: bool,
+    killed: bool,
+    /// The running engine, when it can be killed: an elevated child is out of reach.
+    pid: Option<u32>,
 }
 
 fn repo_root() -> PathBuf {
@@ -65,9 +73,47 @@ fn engine(args: &[&str]) -> Command {
     command
 }
 
+fn system_tool(name: &str) -> PathBuf {
+    let system = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    PathBuf::from(system).join("System32").join(name)
+}
+
+/// Ends a process and everything it started (winget, choco, the installer).
+fn kill_tree(pid: u32) {
+    let _ = Command::new(system_tool("taskkill.exe"))
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+fn output_within(child: Child, limit: Duration) -> Result<Output, String> {
+    let pid = child.id();
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(child.wait_with_output());
+    });
+    match receiver.recv_timeout(limit) {
+        Ok(output) => output.map_err(|e| e.to_string()),
+        Err(_) => {
+            kill_tree(pid);
+            let message = "O Windows demorou demais para responder. Tente de novo.".to_string();
+            log::write(&message);
+            Err(message)
+        }
+    }
+}
+
 /// Runs a query action and returns its single JSON object. Blocking.
 fn run_json(args: &[&str]) -> Result<Value, String> {
-    parse_output(engine(args).output().map_err(|e| e.to_string())?)
+    let child = engine(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    parse_output(output_within(child, QUERY_LIMIT)?)
 }
 
 /// Same, with `input` on the engine's standard input.
@@ -84,7 +130,7 @@ fn run_json_with(args: &[&str], input: &str) -> Result<Value, String> {
         .ok_or("no stdin")?
         .write_all(input.as_bytes())
         .map_err(|e| e.to_string())?;
-    parse_output(child.wait_with_output().map_err(|e| e.to_string())?)
+    parse_output(output_within(child, QUERY_LIMIT)?)
 }
 
 fn parse_output(output: Output) -> Result<Value, String> {
@@ -153,26 +199,44 @@ fn push_line(app: &AppHandle, line: String) {
     let _ = app.emit("job", ());
 }
 
-fn run_engine_job(app: &AppHandle, args: &[&str]) -> Result<(), String> {
+fn run_engine_job(app: &AppHandle, args: &[&str], killable: bool) -> Result<(), String> {
     let mut child = engine(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
+    if killable {
+        if let Ok(mut job) = app.state::<Job>().0.lock() {
+            job.pid = Some(child.id());
+        }
+    }
+    // Read on the side: a full stderr pipe would stall the engine while stdout is being read.
+    let stderr = child.stderr.take().map(|mut pipe| {
+        std::thread::spawn(move || {
+            let mut errors = String::new();
+            let _ = pipe.read_to_string(&mut errors);
+            errors
+        })
+    });
     for line in BufReader::new(child.stdout.take().ok_or("no stdout")?).lines() {
         push_line(app, line.map_err(|e| e.to_string())?);
-    }
-    // ponytail: stderr is read after stdout; the engine folds tool errors into stdout, so it stays small.
-    let mut errors = String::new();
-    if let Some(mut stderr) = child.stderr.take() {
-        let _ = stderr.read_to_string(&mut errors);
     }
     let status = child.wait().map_err(|e| e.to_string())?;
     if status.success() {
         Ok(())
     } else {
-        Err(errors)
+        Err(stderr.and_then(|t| t.join().ok()).unwrap_or_default())
     }
+}
+
+/// Where the engine looks between two items to know it has to stop.
+fn cancel_file() -> PathBuf {
+    PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("pc-config\\cancel")
+}
+
+/// Elevated processes cannot be killed by this one: their queues only stop between items.
+fn can_kill(action: &str, admin: bool) -> bool {
+    !admin && !matches!(action, "apply" | "undo" | "restore" | "clean")
 }
 
 /// Starts a queue in the background. Only one at a time.
@@ -202,7 +266,11 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         job.action = action.to_string();
         job.total = items.len();
         job.lines.clear();
+        job.stopping = false;
+        job.killed = false;
+        job.pid = None;
     }
+    let _ = std::fs::remove_file(cancel_file());
     let _ = app.emit("job", ());
     log::write(&format!("job {action}: {}", items.join(",")));
     let app = app.clone();
@@ -213,13 +281,19 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         if admin {
             args.push("-Admin");
         }
-        if let Err(error) = run_engine_job(&app, &args) {
+        let result = run_engine_job(&app, &args, can_kill(&action, admin));
+        let killed = app.state::<Job>().0.lock().is_ok_and(|job| job.killed);
+        if killed {
+            let message = "Cancelado. O item em andamento pode ter ficado pela metade.";
+            push_line(&app, json!({ "error": message }).to_string());
+        } else if let Err(error) = result {
             if !error.trim().is_empty() {
                 push_line(&app, json!({ "error": error }).to_string());
             }
         }
         if let Ok(mut job) = app.state::<Job>().0.lock() {
             job.running = false;
+            job.pid = None;
         }
         log::write(&format!("job {action}: end"));
         let _ = app.emit("job", ());
@@ -372,9 +446,36 @@ fn start_job(
 #[tauri::command]
 fn job_state(job: State<Job>) -> Result<Value, String> {
     let job = job.0.lock().map_err(|e| e.to_string())?;
-    Ok(
-        json!({ "running": job.running, "action": job.action, "total": job.total, "lines": job.lines }),
-    )
+    Ok(json!({
+        "running": job.running, "action": job.action, "total": job.total, "lines": job.lines,
+        "stopping": job.stopping, "forceable": job.pid.is_some(),
+    }))
+}
+
+/// Stops the queue after the current item; `force` also kills what is running.
+#[tauri::command]
+fn cancel_job(app: AppHandle, force: bool) -> Result<(), String> {
+    let file = cancel_file();
+    let folder = file.parent().ok_or("no folder")?;
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    std::fs::write(&file, "").map_err(|e| e.to_string())?;
+    let kill = {
+        let state = app.state::<Job>();
+        let mut job = state.0.lock().map_err(|e| e.to_string())?;
+        if !job.running {
+            return Ok(());
+        }
+        job.stopping = true;
+        let pid = if force { job.pid.take() } else { None };
+        job.killed |= pid.is_some();
+        pid
+    };
+    if let Some(pid) = kill {
+        log::write("job: killed");
+        kill_tree(pid);
+    }
+    let _ = app.emit("job", ());
+    Ok(())
 }
 
 #[tauri::command]
@@ -584,6 +685,7 @@ fn main() {
             install_module,
             start_job,
             job_state,
+            cancel_job,
             parse_command,
             export_apps,
             preview_import,
@@ -630,6 +732,25 @@ mod tests {
         assert!(edit_file(&file, |_| Err("no".into())).is_err());
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), "old");
+    }
+
+    #[test]
+    fn a_query_that_hangs_is_ended() {
+        let child = Command::new(system_tool("ping.exe"))
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let started = std::time::Instant::now();
+        assert!(output_within(child, Duration::from_millis(500)).is_err());
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn only_unelevated_queues_can_be_killed() {
+        assert!(can_kill("install", false));
+        assert!(!can_kill("install", true));
+        assert!(!can_kill("apply", false));
     }
 
     #[test]

@@ -483,6 +483,14 @@ Assert ($refused -and (Test-Path "$box\program\Microsoft")) 'removing checks the
 [IO.Directory]::Delete("$box\data\PcJunction")
 Remove-Item $box -Recurse -Force
 Remove-Item 'HKCU:\Software\PcConfigTests' -Recurse -Force -ErrorAction SilentlyContinue
+# A queue the app asked to stop runs no further item.
+$local = $env:LOCALAPPDATA; $env:LOCALAPPDATA = Join-Path $env:TEMP "pc-config-cancel-$PID"
+New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\pc-config" | Out-Null
+Set-Content "$env:LOCALAPPDATA\pc-config\cancel" ''
+$out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action update -Items 'choco:pc-config-nao-existe' | Out-String
+Assert (($out -match '"cancelled":true') -and ($out -notmatch '"status"')) 'a cancelled queue starts nothing more'
+Remove-Item $env:LOCALAPPDATA -Recurse -Force
+$env:LOCALAPPDATA = $local
 foreach ($case in @(@('uninstall', 'winget:a&calc'), @('clean', '..\..\Windows'))) {
     $out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action $case[0] -Items $case[1] | Out-String
     Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses $($case[0]) of $($case[1])"

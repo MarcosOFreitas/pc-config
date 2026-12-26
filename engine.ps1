@@ -53,6 +53,13 @@ function Write-Event($data) { Write-Line ($data | ConvertTo-Json -Compress -Dept
 
 function Stop-WithError($message) { Write-Event @{ error = $message }; exit 1 }
 
+# The app creates this file to end a queue after the current item; the elevated child sees it too.
+# TODO: elevating with another account's password looks in that account's folder.
+function Test-Cancel { Test-Path "$env:LOCALAPPDATA\pc-config\cancel" }
+function Write-Done($failed) {
+    Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed); cancelled = [bool](Test-Cancel) })
+}
+
 # Runs this script elevated and relays its progress: an elevated process cannot return stdout.
 function Invoke-Elevated {
     $dir = Join-Path $env:LOCALAPPDATA 'pc-config\logs'
@@ -125,6 +132,7 @@ function Invoke-TweakQueue {
     $messages = @{ ja = 'ja estava aplicado'; bloqueado = 'bloqueado pelo Windows'; 'sem-desfazer' = 'sem desfazer: reinstale pela Store'; nada = 'nada a desfazer' }
     $failed = @()
     foreach ($tweak in Get-Tweak | Where-Object { $itemList -contains $_.id }) {
+        if (Test-Cancel) { break }
         Write-Event ([ordered]@{ item = $tweak.id; status = 'running' })
         try {
             $out = @(& { Invoke-Tweak $tweak $Action } 3>&1 2>&1)
@@ -136,7 +144,7 @@ function Invoke-TweakQueue {
         Write-Event ([ordered]@{ item = $tweak.id; status = $(if ($ok) { 'ok' } else { 'fail' }) })
         if (-not $ok) { $failed += $tweak.id }
     }
-    Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
+    Write-Done $failed
 }
 
 function Get-TerminalState {
@@ -436,6 +444,7 @@ function Uninstall-App($manager, $id) {
 function Invoke-CleanQueue($items) {
     $failed = @()
     foreach ($item in $items) {
+        if (Test-Cancel) { break }
         Write-Event ([ordered]@{ item = $item.id; status = 'running' })
         $ok = $true
         try { Write-ToolLine $item.id (Remove-Leftover $item "$env:LOCALAPPDATA\pc-config\backups") }
@@ -443,7 +452,7 @@ function Invoke-CleanQueue($items) {
         Write-Event ([ordered]@{ item = $item.id; status = $(if ($ok) { 'ok' } else { 'fail' }) })
         if (-not $ok) { $failed += $item.id }
     }
-    Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
+    Write-Done $failed
 }
 
 function Invoke-AppAction($item) {
@@ -580,6 +589,7 @@ switch ($Action) {
         $failed = @()
         $leftovers = @()
         foreach ($item in $itemList) {
+            if (Test-Cancel) { break }
             Write-Event ([ordered]@{ item = $item; status = 'running' })
             if ($Action -eq 'purge') {
                 $manager, $id = $item -split ':', 2
@@ -596,7 +606,7 @@ switch ($Action) {
             Write-Event ([ordered]@{ item = $item; status = $(if ($ok) { 'ok' } else { 'fail' }) })
             if (-not $ok) { $failed += $item }
         }
-        Write-Event ([ordered]@{ done = $true; admin = $elevated; failed = @($failed) })
+        Write-Done $failed
     }
 }
 exit 0

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { invoke } from '@tauri-apps/api/core'
   import Icon from './Icon.svelte'
   import type { ComponentProps } from 'svelte'
   import type { JobLine, JobState } from './types'
@@ -40,8 +41,9 @@
   const total = $derived(Math.max(job.total ?? 1, statuses.length))
   const failed = $derived(finished.some(([, status]) => status === 'fail') || errors.length > 0)
   const lastLine = $derived(events.findLast((e) => e.log && e.item === current)?.log)
+  const stop = (force: boolean) => invoke('cancel_job', { force })
   const title = $derived.by(() => {
-    if (!job.running) return failed ? 'Terminou com falha' : 'Pronto'
+    if (!job.running) return done?.cancelled || job.stopping ? 'Cancelado' : failed ? 'Terminou com falha' : 'Pronto'
     if (job.action === 'restore') return `${kind.verb}…`
     return current ? `${kind.verb} ${label(current)}…` : 'Preparando…'
   })
@@ -69,11 +71,17 @@
           </div>
           <p class="live">
             {#if total > 1}<strong>{Math.min(finished.length + 1, total)} de {total}</strong>{/if}
-            <span aria-hidden="true">{lastLine ?? 'Aguarde, pode levar alguns minutos.'}</span>
+            <span aria-hidden="true">{job.stopping ? 'Parando depois deste item…' : (lastLine ?? 'Aguarde, pode levar alguns minutos.')}</span>
           </p>
         {/if}
       </div>
-      {#if !job.running}<button onclick={() => (hidden = true)}>Fechar</button>{/if}
+      {#if !job.running}
+        <button onclick={() => (hidden = true)}>Fechar</button>
+      {:else if !job.stopping && total > 1}
+        <button onclick={() => stop(false)}>Parar depois deste item</button>
+      {:else if job.forceable}
+        <button onclick={() => stop(true)} title="Encerra o instalador que está rodando: o item pode ficar pela metade">Forçar parada</button>
+      {/if}
     </div>
     {#if !job.running || total > 1}
       {#each finished as [item, state]}
