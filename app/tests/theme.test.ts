@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8')
+// .gitattributes checks text out with CRLF.
+const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 function colors(selector: string) {
   const block = css.slice(css.indexOf(`${selector} {`)).split('}')[0]

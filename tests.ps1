@@ -439,7 +439,8 @@ foreach ($path in 'HKLM:\SOFTWARE\Microsoft\PowerShell', 'HKLM:\SOFTWARE\WOW6432
     Assert (-not (Test-Leftover 'registro' $path @())) "$path is never a leftover"
 }
 Assert (-not (Test-LeftoverName 'PowerShell') -and -not (Test-LeftoverName 'WindowsPowerShell')) 'a PowerShell folder is never a leftover'
-$box =Join-Path $env:TEMP "pc-config-leftovers-$PID"
+# GetFullPath: TEMP may be a short 8.3 name (GitHub runner), which the leftover gate refuses.
+$box = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) "pc-config-leftovers-$PID"
 $key = 'HKCU:\Software\PcConfigTests\Leftover'
 foreach ($dir in 'program\PcTool', 'program\Other', 'program\Microsoft', 'program\Shared', 'data\Vendor\PcTool', 'data\PcToolKept', 'menu', 'real') {
     New-Item -ItemType Directory -Force "$box\$dir" | Out-Null
