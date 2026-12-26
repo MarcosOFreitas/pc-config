@@ -5,6 +5,7 @@
   "Dev": [
     { "winget": "Microsoft.VisualStudioCode", "choco": "vscode" },
     { "winget": "Anthropic.Claude" },
+    { "winget": "StablyAI.Orca" },
     { "winget": "Git.Git", "choco": "git" },
     { "winget": "GitHub.GitLFS", "choco": "git-lfs" },
     { "winget": "GitHub.cli", "choco": "gh" },

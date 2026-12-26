@@ -20,6 +20,7 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - App desktop, aba Ajustes: escolher a pasta dos scripts.
 - GitHub Actions roda o `tools/check.ps1`.
 - `rustyfiles` (gerenciador de arquivos, via choco) na lista padrão, em Utilitarios.
+- `Orca` (ambiente para agentes de código, via winget) na lista padrão, em Dev.
 - `extras.ps1`: baixa Smooth e WinRust com SHA256 fixo, roda os dois em modo de teste e instala o Smooth (`-Instalar smooth`).
 
 ### Removed
