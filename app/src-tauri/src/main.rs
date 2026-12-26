@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod catalog;
+mod log;
 mod seed;
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -88,10 +89,16 @@ fn run_json_with(args: &[&str], input: &str) -> Result<Value, String> {
 
 fn parse_output(output: Output) -> Result<Value, String> {
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let value: Value =
-        serde_json::from_slice(&output.stdout).map_err(|e| format!("{e}: {stderr}"))?;
+    let value: Value = serde_json::from_slice(&output.stdout).map_err(|e| {
+        let message = format!("{e}: {stderr}");
+        log::write(&format!("engine: {message}"));
+        message
+    })?;
     match value["error"].as_str() {
-        Some(error) => Err(error.to_string()),
+        Some(error) => {
+            log::write(&format!("engine: {error}"));
+            Err(error.to_string())
+        }
         None => Ok(value),
     }
 }
@@ -138,6 +145,7 @@ fn refresh(app: &AppHandle) -> Result<Value, String> {
 }
 
 fn push_line(app: &AppHandle, line: String) {
+    log::write(&line);
     if let Ok(mut job) = app.state::<Job>().0.lock() {
         job.lines.push(line);
     }
@@ -196,6 +204,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         job.lines.clear();
     }
     let _ = app.emit("job", ());
+    log::write(&format!("job {action}: {}", items.join(",")));
     let app = app.clone();
     let action = action.to_string();
     std::thread::spawn(move || {
@@ -212,6 +221,7 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
         if let Ok(mut job) = app.state::<Job>().0.lock() {
             job.running = false;
         }
+        log::write(&format!("job {action}: end"));
         let _ = app.emit("job", ());
         // With the window closed nobody else updates the tray count.
         if apps && app.get_webview_window("main").is_none() {
@@ -465,7 +475,7 @@ fn show_main(app: &AppHandle) {
     std::thread::spawn(move || {
         let config = app.config().app.windows[0].clone();
         if let Err(e) = WebviewWindowBuilder::from_config(&app, &config).and_then(|b| b.build()) {
-            eprintln!("window: {e}");
+            log::write(&format!("window: {e}"));
         }
     });
 }
@@ -482,7 +492,7 @@ fn update_all(app: &AppHandle, admin: bool) {
             run_job(&app, "update", items, admin)
         });
         if let Err(error) = result {
-            eprintln!("update all: {error}");
+            log::write(&format!("update all: {error}"));
         }
     });
 }
@@ -541,12 +551,13 @@ fn main() {
         }))
         .manage(Job::default())
         .setup(|app| {
+            log::write("start");
             // The installed app carries the scripts; a dev build runs those of the repo.
             if !cfg!(debug_assertions) {
                 let bundle = app.path().resource_dir()?.join("engine");
                 // Not fatal: without the scripts each tab says what is missing.
                 if let Err(e) = seed::seed(&bundle, &repo_root()) {
-                    eprintln!("scripts: {e}");
+                    log::write(&format!("scripts: {e}"));
                 }
             }
             Ok(build_tray(app)?)
