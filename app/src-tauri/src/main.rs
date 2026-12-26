@@ -345,6 +345,8 @@ fn run_job(app: &AppHandle, action: &str, items: Vec<String>, admin: bool) -> Re
             job.running = false;
             job.pid = None;
         }
+        // Left behind, it would also stop a queue started by hand with engine.ps1.
+        let _ = std::fs::remove_file(cancel_file());
         log::write(&format!("job {action}: end"));
         let _ = app.emit("job", ());
         // With the window closed nobody else updates the tray count.

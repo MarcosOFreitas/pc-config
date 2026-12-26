@@ -10,6 +10,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const LIMIT: u64 = 1_000_000;
 
 pub fn write(message: &str) {
+    // cargo test must not write into the log of the person.
+    if cfg!(test) {
+        return;
+    }
     if let Some(folder) = std::env::var_os("LOCALAPPDATA") {
         let file = PathBuf::from(folder).join("pc-config\\logs\\app.log");
         // Nowhere left to report a log that cannot be written.
