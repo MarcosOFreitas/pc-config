@@ -117,6 +117,32 @@ Assert (("$(Get-RegValue $scratch 'bytes')" -eq '1 2 3') -and ("$($key.GetValueK
 # Undo of something that is neither applied nor saved must not write the Windows default.
 Set-Reg $scratch old 7
 Assert ((Invoke-Tweak $sample 'undo' $backup) -eq 'nada' -and (Get-RegValue $scratch 'old') -eq 7) 'undo leaves alone what was never applied'
+
+# Set-Reg only warns on a locked value: undo said "ok" and threw the backup away.
+$locked = [pscustomobject]@{ id = 'sample-locked'; registry = @([pscustomobject]@{ path = $scratch; name = 'lock'; value = 1 }) }
+Set-Reg $scratch lock 5
+$null = Invoke-Tweak $locked 'apply' $backup
+& {
+    function Set-Reg { Write-Warning 'locked' }
+    $result = Invoke-Tweak $locked 'undo' $backup 3>$null
+    Assert ($result -eq 'bloqueado' -and (Read-TweakBackup $backup).ContainsKey('sample-locked')) "a blocked undo says so and keeps the backup (got $result)"
+}
+$null = Invoke-Tweak $locked 'undo' $backup
+Assert ((Get-RegValue $scratch 'lock') -eq 5) 'the kept backup still restores the original'
+
+# Applying again after a half-blocked apply saved the half-changed state over the original.
+$half = [pscustomobject]@{ id = 'sample-half'; registry = @(
+        [pscustomobject]@{ path = $scratch; name = 'one'; value = 1 }, [pscustomobject]@{ path = $scratch; name = 'two'; value = 1 }) }
+Set-Reg $scratch one 5
+Set-Reg $scratch two 5
+& {
+    $real = ${function:Set-Reg}
+    function Set-Reg($path, $name, $value, $type = 'DWord') { if ($name -ne 'two') { & $real $path $name $value $type } }
+    $null = Invoke-Tweak $half 'apply' $backup
+    $null = Invoke-Tweak $half 'apply' $backup
+}
+$null = Invoke-Tweak $half 'undo' $backup
+Assert ((Get-RegValue $scratch 'one') -eq 5 -and (Get-RegValue $scratch 'two') -eq 5) 'applying twice keeps the first backup'
 Remove-Item 'HKCU:\Software\PcConfigTests', (Split-Path $backup) -Recurse -ErrorAction SilentlyContinue
 
 # Power values belong to one plan. With the plan switched in the same batch, undo wrote the values

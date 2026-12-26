@@ -167,6 +167,42 @@ function Reset-Tweak($tweak, $previous) {
     }
 }
 
+# Set-Reg only warns and Set-Service is quiet when Windows refuses: read everything back.
+function Test-Restored($tweak, $previous) {
+    $i = 0
+    foreach ($entry in $tweak.registry) {
+        $old = if ($previous) { @($previous.registry)[$i] }; $i++
+        $now = Get-RegEntry $entry
+        if ($old -and $old.exists) { if (-not $now.exists -or "$($now.value)" -ne "$($old.value)") { return $false } }
+        elseif ($now.exists) { return $false }
+    }
+    $i = 0
+    foreach ($service in $tweak.services) {
+        $start = if ($previous) { @($previous.services)[$i] }; $i++
+        if (-not $start) { $start = $service.default }
+        $now = Get-Service $service.name -ErrorAction SilentlyContinue
+        if ($now -and "$($now.StartType)" -ne $start) { return $false }
+    }
+    $i = 0
+    foreach ($variable in $tweak.env) {
+        $old = if ($previous) { @($previous.env)[$i].value }; $i++
+        if ([Environment]::GetEnvironmentVariable($variable.name, 'User') -ne $old) { return $false }
+    }
+    $i = 0
+    foreach ($power in $tweak.power) {
+        $old = if ($previous) { @($previous.power)[$i] }; $i++
+        if ($null -eq $old) { $old = $power.default }
+        $scheme = if ($previous -and $previous.scheme) { $previous.scheme } else { 'SCHEME_CURRENT' }
+        $now = Get-PowerIndex $scheme $power.subgroup $power.setting
+        if ($null -ne $now -and $now -ne $old) { return $false }
+    }
+    if ($tweak.plan) {
+        $plan = if ($previous -and $previous.plan) { $previous.plan } else { $BalancedPlan }
+        if ((Get-ActivePlan) -ne $plan) { return $false }
+    }
+    $true
+}
+
 function Read-TweakBackup($path) {
     $saved = @{}
     if (Test-Path $path) {
@@ -184,10 +220,13 @@ function Write-TweakBackup($path, $saved) {
 function Invoke-Tweak($tweak, $action, $backup = $DefaultBackup) {
     if ($action -eq 'apply') {
         if ((Test-Tweak $tweak) -eq $true) { return 'ja' }
-        # Saved first: a change that fails half way can still be undone.
+        # Saved first: a change that fails half way can still be undone. Only the first time: a
+        # second apply would save the half-changed state over the original.
         $saved = Read-TweakBackup $backup
-        $saved[$tweak.id] = Get-TweakPrevious $tweak
-        Write-TweakBackup $backup $saved
+        if (-not $saved.ContainsKey($tweak.id)) {
+            $saved[$tweak.id] = Get-TweakPrevious $tweak
+            Write-TweakBackup $backup $saved
+        }
         Set-Tweak $tweak
         if ((Test-Tweak $tweak) -eq $false) { return 'bloqueado' }
         return 'ok'
@@ -197,6 +236,7 @@ function Invoke-Tweak($tweak, $action, $backup = $DefaultBackup) {
     # Neither saved nor applied: the Windows default could overwrite a choice of the user.
     if (-not $saved.ContainsKey($tweak.id) -and (Test-Tweak $tweak) -ne $true) { return 'nada' }
     Reset-Tweak $tweak $saved[$tweak.id]
+    if (-not (Test-Restored $tweak $saved[$tweak.id])) { return 'bloqueado' }   # the backup stays for another try
     if ($saved.ContainsKey($tweak.id)) { $saved.Remove($tweak.id); Write-TweakBackup $backup $saved }
     return 'ok'
 }
