@@ -5,7 +5,7 @@ mod seed;
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::Mutex;
 
@@ -373,11 +373,23 @@ fn parse_command(text: String) -> Result<Value, String> {
     Ok(json!({ "manager": manager, "id": id }))
 }
 
-fn edit_apps(change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
-    let path = repo_root().join("apps.json");
-    let current = std::fs::read_to_string(&path).map_err(|e| format!("apps.json: {e}"))?;
+/// Rewrites a file of the user. The old content stays as .bak, and a crash half way leaves the old
+/// file instead of half of the new one.
+fn edit_file(
+    path: &Path,
+    change: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<(), String> {
+    let fail = |e: std::io::Error| format!("apps.json: {e}");
+    let current = std::fs::read_to_string(path).map_err(fail)?;
     let edited = change(&current)?;
-    std::fs::write(&path, edited).map_err(|e| format!("apps.json: {e}"))
+    std::fs::copy(path, path.with_extension("json.bak")).map_err(fail)?;
+    let temp = path.with_extension("json.tmp");
+    std::fs::write(&temp, edited).map_err(fail)?;
+    std::fs::rename(&temp, path).map_err(fail)
+}
+
+fn edit_apps(change: impl FnOnce(&str) -> Result<String, String>) -> Result<(), String> {
+    edit_file(&repo_root().join("apps.json"), change)
 }
 
 #[tauri::command]
@@ -438,8 +450,6 @@ fn preview_import(text: String) -> Result<Value, String> {
 
 #[tauri::command]
 fn import_apps(text: String, replace: bool) -> Result<(), String> {
-    let path = repo_root().join("apps.json");
-    std::fs::copy(&path, path.with_extension("json.bak")).map_err(|e| format!("apps.json: {e}"))?;
     edit_apps(|json| catalog::import_list(json, &text, replace))
 }
 
@@ -585,4 +595,38 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("pc-config-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    #[test]
+    fn editing_keeps_a_backup_and_a_refused_change_touches_nothing() {
+        let file = folder("edit").join("apps.json");
+        std::fs::write(&file, "old").unwrap();
+        edit_file(&file, |_| Ok("new".into())).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+        let backup = file.with_extension("json.bak");
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), "old");
+        assert!(edit_file(&file, |_| Err("no".into())).is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), "old");
+    }
+
+    #[test]
+    fn finds_what_has_an_update() {
+        let list = json!({ "categories": [{ "apps": [
+            { "manager": "winget", "id": "Git.Git", "update": true },
+            { "manager": "choco", "id": "vlc", "update": false },
+        ] }] });
+        assert_eq!(updatable(&list), ["winget:Git.Git"]);
+    }
 }
