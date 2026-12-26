@@ -10,6 +10,7 @@
   import JobPanel from './JobPanel.svelte'
   import { nav } from './nav.svelte'
   import Segmented from './Segmented.svelte'
+  import { watchJob } from './job.svelte'
   import { key, type AppList, type Found, type JobLine, type JobState, type Leftover, type ListedApp } from './types'
   import UninstallDialogs from './UninstallDialogs.svelte'
 
@@ -35,8 +36,14 @@
   let selected = $state<string[]>([])
   let admin = $state(false)
 
-  let job = $state<JobState>({ running: false, action: '', lines: [] })
   const ours = (j: JobState) => ['install', 'update', 'uninstall', 'purge', 'clean'].includes(j.action)
+  const queue = watchJob(ours, (ended) => {
+    selected = []
+    if (ended.action === 'purge') reviewLeftovers(ended.lines)
+    load()
+    if (recommended) loadRecommended()
+  })
+  const job = $derived(queue.current)
   let uninstaller: UninstallDialogs
   // Paths of the leftovers being removed, to name them in the queue panel.
   let leftoverPaths = $state<Record<string, string>>({})
@@ -282,17 +289,6 @@
     installingModule = false
   }
 
-  async function readJob() {
-    const wasRunning = job.running
-    job = await invoke<JobState>('job_state')
-    if (wasRunning && !job.running && ours(job)) {
-      selected = []
-      if (job.action === 'purge') reviewLeftovers(job.lines)
-      load()
-      if (recommended) loadRecommended()
-    }
-  }
-
   function reviewLeftovers(lines: string[]) {
     const events = lines.map((line) => JSON.parse(line) as JobLine)
     const found = events.flatMap((e) =>
@@ -348,8 +344,7 @@
       clearSearch()
     }
     nav.add = newCategory
-    const listeners = [listen('job', readJob), listen('reload', load)]
-    readJob()
+    const listeners = [listen('reload', load)]
     load()
     return () => listeners.forEach((l) => l.then((unlisten) => unlisten()))
   })

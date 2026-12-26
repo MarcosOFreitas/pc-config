@@ -360,10 +360,31 @@ async fn list_apps(app: AppHandle) -> Result<Value, String> {
     blocking(move || refresh(&app)).await
 }
 
-/// Popular apps to suggest, with what is already installed.
-#[tauri::command]
-async fn list_recommended() -> Result<Value, String> {
-    blocking(|| run_json(&["recommended"])).await
+/// Commands that only run one engine action and hand back its answer.
+macro_rules! queries {
+    ($($(#[$doc:meta])* $name:ident => $action:literal;)*) => {$(
+        $(#[$doc])*
+        #[tauri::command]
+        async fn $name() -> Result<Value, String> {
+            blocking(|| run_json(&[$action])).await
+        }
+    )*};
+}
+
+queries! {
+    /// Popular apps to suggest, with what is already installed.
+    list_recommended => "recommended";
+    list_tweaks => "tweaks";
+    terminal_state => "terminal";
+    terminal_link => "terminal-link";
+    personalize_state => "personalize";
+    restart_explorer => "explorer";
+    vscode_state => "vscode";
+    vscode_diff => "vscode-diff";
+    vscode_apply => "vscode-apply";
+    vscode_export => "vscode-export";
+    /// The button in the interface is the user's consent to download the module.
+    install_module => "module";
 }
 
 #[tauri::command]
@@ -380,16 +401,6 @@ async fn search(source: String, query: String) -> Result<Value, String> {
 #[tauri::command]
 async fn icons(apps: Value) -> Result<Value, String> {
     blocking(move || run_json_with(&["icons"], &apps.to_string())).await
-}
-
-#[tauri::command]
-async fn list_tweaks() -> Result<Value, String> {
-    blocking(|| run_json(&["tweaks"])).await
-}
-
-#[tauri::command]
-async fn terminal_state() -> Result<Value, String> {
-    blocking(|| run_json(&["terminal"])).await
 }
 
 /// Everything in `settings` is validated by the engine before the first write.
@@ -420,31 +431,11 @@ async fn terminal_prompt(theme: String) -> Result<Value, String> {
     .await
 }
 
-#[tauri::command]
-async fn terminal_link() -> Result<Value, String> {
-    blocking(|| run_json(&["terminal-link"])).await
-}
-
-#[tauri::command]
-async fn personalize_state() -> Result<Value, String> {
-    blocking(|| run_json(&["personalize"])).await
-}
-
 /// The engine checks the id and that the value is one of its options.
 #[tauri::command]
 async fn personalize_set(id: String, value: i64) -> Result<Value, String> {
     let request = json!({ "id": id, "value": value }).to_string();
     blocking(move || run_json_with(&["personalize-set"], &request)).await
-}
-
-#[tauri::command]
-async fn restart_explorer() -> Result<Value, String> {
-    blocking(|| run_json(&["explorer"])).await
-}
-
-#[tauri::command]
-async fn vscode_state() -> Result<Value, String> {
-    blocking(|| run_json(&["vscode"])).await
 }
 
 /// Most installed Marketplace extensions; `query` narrows them.
@@ -461,27 +452,6 @@ async fn vscode_gallery(query: String) -> Result<Value, String> {
         }
     })
     .await
-}
-
-#[tauri::command]
-async fn vscode_diff() -> Result<Value, String> {
-    blocking(|| run_json(&["vscode-diff"])).await
-}
-
-#[tauri::command]
-async fn vscode_apply() -> Result<Value, String> {
-    blocking(|| run_json(&["vscode-apply"])).await
-}
-
-#[tauri::command]
-async fn vscode_export() -> Result<Value, String> {
-    blocking(|| run_json(&["vscode-export"])).await
-}
-
-/// The button in the interface is the user's consent to download the module.
-#[tauri::command]
-async fn install_module() -> Result<Value, String> {
-    blocking(|| run_json(&["module"])).await
 }
 
 #[tauri::command]

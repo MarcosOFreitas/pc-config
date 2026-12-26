@@ -1,8 +1,8 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
-  import { listen } from '@tauri-apps/api/event'
   import { onMount } from 'svelte'
   import Icon from './Icon.svelte'
+  import { watchJob } from './job.svelte'
   import JobPanel from './JobPanel.svelte'
   import { nav } from './nav.svelte'
   import Segmented from './Segmented.svelte'
@@ -13,13 +13,18 @@
   let loading = $state(false)
   let error = $state('')
   let selected = $state<string[]>([])
-  let job = $state<JobState>({ running: false, action: '', lines: [] })
 
   // Ids waiting for the confirmation of what is high risk or cannot be undone.
   let pending = $state<string[]>([])
   let confirm: HTMLDialogElement
 
   const ours = (j: JobState) => ['apply', 'undo', 'restore'].includes(j.action)
+  const queue = watchJob(ours, (ended) => {
+    // A restore point changes no tweak: the ticked boxes stay.
+    if (ended.action !== 'restore') selected = []
+    load()
+  })
+  const job = $derived(queue.current)
   type Filter = 'all' | 'pending' | 'applied'
   let filter = $state<Filter>('all')
   const matches: Record<Filter, (t: Tweak) => boolean> = {
@@ -75,16 +80,6 @@
     loading = false
   }
 
-  async function readJob() {
-    const wasRunning = job.running
-    job = await invoke<JobState>('job_state')
-    if (wasRunning && !job.running && ours(job)) {
-      // A restore point changes no tweak: the ticked boxes stay.
-      if (job.action !== 'restore') selected = []
-      load()
-    }
-  }
-
   async function run(action: 'apply' | 'undo' | 'restore', items: string[]) {
     error = ''
     try {
@@ -101,10 +96,7 @@
   }
 
   onMount(() => {
-    const listeners = [listen('job', readJob)]
-    readJob()
     load()
-    return () => listeners.forEach((l) => l.then((unlisten) => unlisten()))
   })
 </script>
 
