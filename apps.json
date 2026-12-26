@@ -44,7 +44,6 @@
   ],
   "Utilitarios": [
     { "winget": "Microsoft.PowerToys", "choco": "powertoys" },
-    { "winget": "Flow-Launcher.Flow-Launcher", "choco": "flow-launcher" },
     { "winget": "voidtools.Everything", "choco": "everything" },
     { "winget": "M2Team.NanaZip", "choco": "nanazip" },
     { "winget": "Klocman.BulkCrapUninstaller", "choco": "bulk-crap-uninstaller" },
