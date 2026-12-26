@@ -29,7 +29,6 @@ function Get-FontPreview($name, $cache = $FontCache) {
     $file = Join-Path $cache "$name.ttf"
     if (-not (Test-Path $file) -or (Get-FileHash $file).Hash -ne $hash) {
         New-Item -ItemType Directory -Force $cache -ErrorAction Stop | Out-Null
-        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
         Invoke-WebRequest "$FontFilesUrl/$source" -OutFile "$file.part" -UseBasicParsing -ErrorAction Stop
         if ((Get-FileHash "$file.part").Hash -ne $hash) {
             Remove-Item "$file.part"

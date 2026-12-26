@@ -8,12 +8,10 @@
 #>
 $ErrorActionPreference = 'Continue'
 
-. "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\tweaks.ps1"
 
 Write-Host '==> Ponto de restauracao' -ForegroundColor Cyan
-Enable-ComputerRestore -Drive "$env:SystemDrive\"
-Checkpoint-Computer -Description 'PC-Config debloat' -RestorePointType MODIFY_SETTINGS
+Write-Host (New-RestorePoint).message
 
 Write-Host '==> Ajustes' -ForegroundColor Cyan
 Invoke-TweakSet 'debloat'

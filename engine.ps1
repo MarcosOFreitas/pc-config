@@ -30,6 +30,7 @@ $ProgressPreference = 'SilentlyContinue'
 . "$PSScriptRoot\personalize.ps1"   # brings tweaks.ps1 along
 . "$PSScriptRoot\terminal.ps1"
 . "$PSScriptRoot\uninstall.ps1"
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
 $extensionList = @(Get-Content "$PSScriptRoot\vscode\extensions.txt" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 if ($LogFile -and $LogFile -notmatch '\\pc-config\\logs\\job-\d+\.jsonl\z') { exit 1 }
@@ -202,7 +203,6 @@ function Search-Gallery($text) {
     if ($text) { $criteria += @{ filterType = 10; value = $text } }
     # sortBy 4: installs. flags 256: include the statistics.
     $body = @{ filters = @(@{ criteria = $criteria; pageSize = 30; pageNumber = 1; sortBy = 4; sortOrder = 2 }); flags = 256 } | ConvertTo-Json -Depth 6 -Compress
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
     $answer = Invoke-RestMethod 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -ContentType 'application/json' `
         -Headers @{ Accept = 'application/json;api-version=3.0-preview.1' } -Body $body -UseBasicParsing -ErrorAction Stop
     foreach ($e in $answer.results[0].extensions) {
@@ -262,7 +262,6 @@ function Get-NpmInstalled {
 }
 
 function Invoke-Json($url) {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072
     Invoke-RestMethod $url -UseBasicParsing -ErrorAction Stop
 }
 
@@ -505,7 +504,7 @@ if ($Action -in 'install', 'update', 'uninstall', 'purge', 'clean', 'apply', 'un
 if ($Action -eq 'search' -and (-not $Source -or $Query -notmatch $queryPattern)) { Stop-WithError 'busca invalida' }
 if ($Action -eq 'gallery' -and $Query -and $Query -notmatch $queryPattern) { Stop-WithError 'busca invalida' }
 
-$elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$elevated = Test-Elevated
 # TODO: elevating with another account's password writes HKCU tweaks to that account.
 $toClean = @(if ($Action -eq 'clean') { Read-Leftover | Where-Object { $itemList -ccontains $_.id } })
 if (-not $elevated -and ($Action -in 'apply', 'undo', 'restore' -or ($toClean | Where-Object { $_.admin }) -or

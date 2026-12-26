@@ -167,7 +167,8 @@ Assert (Select-String -Path "$PSScriptRoot\install.ps1" -Pattern 'Get-Command wi
 
 # A protected registry value must not print a red error or stop debloat.
 foreach ($n in 'debloat', 'windows', 'windhawk') {
-    Assert (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'lib\.ps1' -Quiet) "$n.ps1 uses the shared Set-Reg from lib.ps1"
+    # tweaks.ps1 brings lib.ps1 along.
+    Assert (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern '\\(lib|tweaks)\.ps1"' -Quiet) "$n.ps1 uses the shared Set-Reg from lib.ps1"
 }
 . "$PSScriptRoot\lib.ps1"
 

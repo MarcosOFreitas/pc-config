@@ -6,7 +6,6 @@
   Values Windows locks (UCPD) only warn. Run again after changing your mind: it is idempotent.
   The tweaks are data: entries of tweaks.json with "scripts": ["windows"]. Region stays here.
 #>
-. "$PSScriptRoot\lib.ps1"
 . "$PSScriptRoot\tweaks.ps1"
 $ErrorActionPreference = 'Continue'
 
