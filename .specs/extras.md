@@ -10,7 +10,7 @@ Baixar o Smooth e o WinRust, que não estão no winget nem no choco, rodá-los e
 - Arquivo com hash diferente é descartado e nada roda. Um executável diferente já na pasta vira `.bak`.
 - Destino: `%USERPROFILE%\Apps\<nome>\`.
 - `-Testar smooth`: `smooth.exe --try`, ao lado da barra do Windows, sem tomar teclas. Fecha com `smooth.exe --quit`.
-- `-Testar winrust`: `WinRust.exe try <minutos>` (padrão 15), pede admin. A barra do WinRust sai sozinha no fim.
+- `-Testar winrust`: `WinRust.exe try <minutos>` (padrão 15), pede admin. A barra do WinRust sai sozinha no fim. O teste só cobre a `topbar`: com o Smooth instalado, feche-o antes. O dono não instala o WinRust na máquina dele.
 - `-Instalar smooth`: `smooth.exe --install` (vai para `%LOCALAPPDATA%\Programs\Smooth` e abre) e grava `HKCU\...\Run\Smooth`, que o `--install` não cria. Recusa rodar como admin. Se já está instalado, não mexe (o Smooth se atualiza sozinho).
 - Opcional: não entra no `bootstrap.ps1` (que roda como admin) nem no `apps.json`.
 

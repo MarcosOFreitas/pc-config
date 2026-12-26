@@ -64,7 +64,7 @@ Cortados e por quê:
 11. **`rustyfiles` não está no winget:** entra só pelo choco (pacote da comunidade, que baixa o `Setup.exe` das releases oficiais com SHA256). Uma cópia portátil já instalada não é detectada, e o choco instala uma segunda. A instalação pelo choco não foi testada (2026-12-26).
 
 ## Smooth, WinRust e Flow Launcher (2026-12-26)
-- `extras.ps1` (ver `extras.md`). O dono testou e **ficou com o Smooth**; o `mac-island-dock` saiu do `mods.json` e foi desligado na máquina. WinRust fica só em modo de teste.
+- `extras.ps1` (ver `extras.md`). O dono testou e **ficou com o Smooth**; o `mac-island-dock` saiu do `mods.json` e foi desligado na máquina. WinRust fica no repo (baixar e testar) e **não é instalado na máquina do dono** (decisão dele).
 - Alt+Tab: o dono escolheu o do Smooth; o `overhaulded-alt-tab` saiu do `mods.json` e foi desligado na máquina.
 - Flow Launcher saiu do `apps.json`: o dono desinstalou e usa a busca rápida do `rustyfiles` (Alt+Space).
 - Visto na máquina do dono: 12 mods instalados, contra 18 no `mods.json`; reexportar quando o dono confirmar que os 6 saíram de propósito.
