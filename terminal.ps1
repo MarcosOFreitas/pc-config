@@ -108,7 +108,8 @@ function Save-TerminalPrefs($prefs, $path = $TerminalPrefsPath) {
 }
 
 function Test-ProfileLinked($root, $target = $ProfileTarget) {
-    (Test-Path $target) -and ((Get-Content $target -Raw) -like "*$root\profile.ps1*")
+    $script = "$root\profile.ps1" -replace "'", "''"   # as written inside the single quotes
+    (Test-Path $target) -and ((Get-Content $target -Raw).Contains($script))
 }
 
 # Returns 'ja' or 'ok'. The old profile becomes .bak.
@@ -116,7 +117,9 @@ function Connect-Profile($root, $target = $ProfileTarget) {
     if (Test-ProfileLinked $root $target) { return 'ja' }
     New-Item -ItemType Directory -Force (Split-Path $target) -ErrorAction Stop | Out-Null
     if (Test-Path $target) { Copy-Item $target "$target.bak" -Force -ErrorAction Stop }
-    Set-Content $target ". '$root\profile.ps1'" -Encoding utf8 -ErrorAction Stop
+    # A moved or deleted repo must say what to do, not print an error in every new terminal.
+    $script = "$root\profile.ps1" -replace "'", "''"
+    Set-Content $target "if (Test-Path -LiteralPath '$script') { . '$script' }`nelse { Write-Warning 'PC-Config: profile.ps1 nao esta mais na pasta do repo. Na pasta nova, rode .\shell.ps1 -SoPerfil.' }" -Encoding utf8 -ErrorAction Stop
     'ok'
 }
 

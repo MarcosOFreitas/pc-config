@@ -290,6 +290,14 @@ Save-TerminalPrefs $prefs $file
 $read = Get-TerminalPrefs $file
 Assert ($read.historySize -eq 1234 -and @($read.aliases).Count -eq 1 -and $read.aliases[0].command -eq 'Write-Output "ola mundo"') 'terminal preferences survive a round trip'
 
+# Moving the repo left $PROFILE dot-sourcing a path that no longer exists.
+$moved = "$temp\it's moved"
+$linked = "$temp\profile\Microsoft.PowerShell_profile.ps1"
+$null = Connect-Profile $moved $linked
+Assert (Test-ProfileLinked $moved $linked) 'the profile link is detected, apostrophe included'
+$out = & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $linked *>&1 | Out-String
+Assert (($LASTEXITCODE -eq 0) -and ($out -match 'shell\.ps1 -SoPerfil') -and ($out -notmatch 'CommandNotFound')) 'a moved repo warns instead of failing'
+
 # The old shell.ps1 replaced the whole font object and read the file as ANSI on 5.1.
 $wtFile = "$temp\wt.json"
 $accented = 'Sess' + [char]0x00E3 + 'o'
