@@ -66,6 +66,7 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 .\install.ps1   # demais apps de apps.json
 .\windhawk.ps1  # restaura as configurações dos mods do Windhawk (instale os mods antes)
 .\wsl.ps1       # WSL + Ubuntu + .wslconfig
+.\extras.ps1    # baixa Smooth e WinRust (opcional; -Testar smooth|winrust)
 .\vscode.ps1    # extensões e configs do VS Code
 .\git.ps1       # git config, chave SSH, login no GitHub
 ```
@@ -83,6 +84,7 @@ Cada script roda sozinho e pode ser repetido: o que já está instalado é pulad
 | `lib.ps1` | Funções compartilhadas (`Set-Reg`, `Get-RegValue`); não é um passo | — |
 | `git.ps1` | Nome/email (perguntados na hora), config global, chave SSH ed25519, `gh auth login` e envio da chave pública | — |
 | `wsl.ps1` | WSL + Ubuntu, `.wslconfig` com metade da RAM e das CPUs | `-Distro` |
+| `extras.ps1` | Baixa Smooth e WinRust (fora do winget e do choco) com versão e SHA256 fixos; não instala nada. Conflitos com os mods e o rustyfiles em [`.specs/extras.md`](.specs/extras.md) | `-Testar smooth\|winrust`, `-Minutos` |
 | `shell.ps1` | Categoria `Terminal` + `$PROFILE` apontando para `profile.ps1` + Meslo Nerd Font + Windows Terminal padrão | `-SoPerfil` |
 | `profile.ps1` | Perfil do pwsh: tema Oh My Posh `amro`, autocomplete, zoxide, aliases | — |
 | `debloat.ps1` | Ponto de restauração, remove apps, telemetria, anúncios, ajustes de Explorer e desempenho | — |

@@ -2,7 +2,7 @@
 
 Gatilho: ao retomar o projeto e ao terminar um trabalho.
 
-Última atualização: 2026-12-22. Repo público, branch `main`. O usuário faz o `git push`; o agente só commita.
+Última atualização: 2026-12-26. Repo público, branch `main`. O usuário faz o `git push`; o agente só commita.
 
 ## O que é
 Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback choco, Python só via uv), debloat, preferências do Windows, PowerShell 7 + tema, VS Code, git/SSH, WSL e configuração de mods do Windhawk. Entrada para PC novo: `bootstrap.ps1` (uma linha, sem git instalado). Detalhes de cada script em `.specs/<script>.md`; uso em `README.md`; regras de trabalho em `AGENTS.md`.
@@ -62,6 +62,11 @@ Cortados e por quê:
 9. **`hiding.hideWhen` do dock só vale com `hiding.autoHide=1`.**
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
 11. **`rustyfiles` não está no winget:** entra só pelo choco (pacote da comunidade, que baixa o `Setup.exe` das releases oficiais com SHA256). Uma cópia portátil já instalada não é detectada, e o choco instala uma segunda. A instalação pelo choco não foi testada (2026-12-26).
+
+## Smooth, WinRust e Flow Launcher (2026-12-26)
+- O dono pediu os dois em **modo de teste**: `extras.ps1` (ver `extras.md`). Instalação permanente não: batem com o `mac-island-dock`, o `overhaulded-alt-tab` e o `rustyfiles`.
+- Flow Launcher saiu do `apps.json`: o dono desinstalou e usa a busca rápida do `rustyfiles` (Alt+Space).
+- Visto na máquina do dono: 12 mods instalados, contra 18 no `mods.json`; reexportar quando o dono confirmar que os 6 saíram de propósito.
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes: `docs/roadmap.md` e `docs/adr/`.

@@ -20,6 +20,10 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 - App desktop, aba Ajustes: escolher a pasta dos scripts.
 - GitHub Actions roda o `tools/check.ps1`.
 - `rustyfiles` (gerenciador de arquivos, via choco) na lista padrão, em Utilitarios.
+- `extras.ps1`: baixa Smooth e WinRust com SHA256 fixo e roda os dois em modo de teste.
+
+### Removed
+- Flow Launcher saiu da lista padrão: o `rustyfiles` já faz a busca rápida.
 - App desktop, aba Otimização: mais de 60 ajustes novos (telemetria, privacidade, IA, anúncios, animações, jogos, atualizações e outros), categorias na barra lateral, risco alto com confirmação, filtro por nível, selo "Recomendado" e presets Privacidade, Sem IA, Sem animações e Jogos.
 - App desktop: **Recomendados** na aba Aplicativos, com os apps mais baixados e os de uso comum por categoria.
 - App desktop: exportar e importar a lista de apps, e "Instalar os que faltam" também na vista com todas as categorias.

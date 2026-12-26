@@ -502,6 +502,15 @@ foreach ($case in @(@('uninstall', 'winget:a&calc'), @('clean', '..\..\Windows')
     Assert (($LASTEXITCODE -eq 1) -and ($out -match 'item invalido')) "engine.ps1 refuses $($case[0]) of $($case[1])"
 }
 
+# extras.ps1: a download that does not match the pinned hash is discarded and nothing runs.
+$box = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) "pc-config-extras-$PID"
+$fake = "$box\server\fursonek\smooth\releases\download\v0.6.0"
+New-Item -ItemType Directory -Force $fake | Out-Null
+Set-Content "$fake\smooth.exe" 'tampered'
+$out = & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\extras.ps1" -Testar smooth -Pasta "$box\apps" -Origem ([Uri]"$box\server").AbsoluteUri | Out-String
+Assert (($LASTEXITCODE -eq 1) -and ($out -match 'SHA256') -and -not (Get-ChildItem "$box\apps\smooth")) 'extras.ps1 discards a download with the wrong hash'
+Remove-Item $box -Recurse -Force
+
 if ($failed) { Write-Host "`n$failed falha(s)" -ForegroundColor Red; exit 1 }
 Write-Host "`nTudo ok" -ForegroundColor Green
 exit 0
