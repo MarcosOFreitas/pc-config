@@ -395,7 +395,12 @@ Remove-Item $temp -Recurse -ErrorAction SilentlyContinue
 
 # Uninstalling: what counts as a leftover, and what is never touched. Everything here is scratch.
 . "$PSScriptRoot\uninstall.ps1"
-$box = Join-Path $env:TEMP "pc-config-leftovers-$PID"
+# Uninstalling Microsoft.PowerShell offered the keys and folder of Windows PowerShell itself.
+foreach ($path in 'HKLM:\SOFTWARE\Microsoft\PowerShell', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\PowerShell', 'HKLM:\SOFTWARE/Microsoft/PowerShell') {
+    Assert (-not (Test-Leftover 'registro' $path @())) "$path is never a leftover"
+}
+Assert (-not (Test-LeftoverName 'PowerShell') -and -not (Test-LeftoverName 'WindowsPowerShell')) 'a PowerShell folder is never a leftover'
+$box =Join-Path $env:TEMP "pc-config-leftovers-$PID"
 $key = 'HKCU:\Software\PcConfigTests\Leftover'
 foreach ($dir in 'program\PcTool', 'program\Other', 'program\Microsoft', 'program\Shared', 'data\Vendor\PcTool', 'data\PcToolKept', 'menu', 'real') {
     New-Item -ItemType Directory -Force "$box\$dir" | Out-Null

@@ -29,7 +29,7 @@ $ArpKeys = @(
 $NeverName = 'microsoft', 'windows', 'windowsapps', 'windows nt', 'windows defender', 'google', 'common files', 'programs', 'packages', 'temp',
     'cache', 'data', 'config', 'system', 'software', 'classes', 'policies', 'clients', 'wow6432node', 'program files', 'users', 'desktop',
     'startup', 'default', 'public', 'intel', 'amd', 'nvidia', 'nvidia corporation', 'odbc', 'registeredapplications', 'openssh', 'winget',
-    'app', 'apps', 'bin', 'lib', 'logs'
+    'app', 'apps', 'bin', 'lib', 'logs', 'powershell', 'windowspowershell'   # Windows PowerShell lives under these names
 # A vendor folder may be "Microsoft" (PowerToys lives there); these never hold an app of its own.
 $NeverVendor = 'windows', 'windowsapps', 'windows nt', 'common files', 'programs', 'packages', 'temp', 'classes', 'policies'
 $LeftoverFile = "$env:LOCALAPPDATA\pc-config\leftovers.json"
@@ -86,6 +86,8 @@ function Test-InUse($path, $entries) {
 function Test-Leftover($kind, $path, $entries) {
     $roots = @($LeftoverRoots | Where-Object { $_.kind -eq $kind } | ForEach-Object { $_.path })
     if (-not $roots -or -not $path -or -not (Test-Path -LiteralPath $path)) { return $false }
+    # SOFTWARE\Microsoft is Windows itself: an app name there ("Edge") does not prove the app owns it.
+    if ($kind -eq 'registro' -and ($path -replace '/', '\') -match '\\SOFTWARE\\(WOW6432Node\\)?Microsoft(\\|\z)') { return $false }
     if ($kind -ne 'registro' -and [IO.Path]::GetFullPath($path) -ne $path) { return $false }
     $parent = Split-Path $path -Parent
     $leaf = Split-Path $path -Leaf
