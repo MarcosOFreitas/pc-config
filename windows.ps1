@@ -22,8 +22,8 @@ try {
     Set-WinHomeLocation -GeoId 32                                         # Brazil
 } catch { Write-Warning "regiao/idioma: $_" }
 
-# Taskbar auto-hide is left to the Windhawk mod mac-island-dock (hiding.hideWhen = mouseAway): it
-# turns Windows' auto-hide on and off by itself, and a permanent registry value would fight it.
+# Taskbar auto-hide is not written here: Smooth (extras.ps1) hides the taskbar itself and puts it
+# back as it was when it quits.
 Write-Host '==> Preferencias' -ForegroundColor Cyan
 Invoke-TweakSet 'windows'
 

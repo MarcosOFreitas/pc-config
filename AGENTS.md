@@ -43,7 +43,7 @@ cd app; npm install; npm run tauri dev          # run the app
 - Registry access goes through `lib.ps1`: `Set-Reg` warns instead of failing on values Windows locks (UCPD); `Get-RegValue` reads negative DWords correctly (`Get-ItemProperty` does not). Dot-source it, never copy the functions.
 - Do not write `TaskbarDa` (UCPD blocks it).
 - Scripts that call native tools (`install`, `vscode`, `git`, `wsl`) use `$ErrorActionPreference = 'Continue'` and check `$LASTEXITCODE`: in 5.1, stderr text of a native command is fatal under `Stop` when stderr is redirected. Pipe native installer output to `Out-Host` so it does not leak into a function's return value.
-- Windhawk: no install CLI. `windhawk.ps1` restores settings of installed mods only; an absent registry value is not an empty string; `hiding.hideWhen` of `mac-island-dock` needs `hiding.autoHide=1`.
+- Windhawk: no install CLI. `windhawk.ps1` restores settings of installed mods only; an absent registry value is not an empty string.
 
 ## Map
 | File | Read when |

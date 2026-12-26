@@ -66,7 +66,7 @@ Set-ExecutionPolicy Bypass -Scope Process -Force
 .\install.ps1   # demais apps de apps.json
 .\windhawk.ps1  # restaura as configurações dos mods do Windhawk (instale os mods antes)
 .\wsl.ps1       # WSL + Ubuntu + .wslconfig
-.\extras.ps1    # baixa Smooth e WinRust (opcional; -Testar smooth|winrust)
+.\extras.ps1 -Instalar smooth  # Smooth (barra, Start e Alt+Tab); sem admin
 .\vscode.ps1    # extensões e configs do VS Code
 .\git.ps1       # git config, chave SSH, login no GitHub
 ```
@@ -77,14 +77,14 @@ Cada script roda sozinho e pode ser repetido: o que já está instalado é pulad
 |---|---|---|
 | `bootstrap.ps1` | Baixa o repo e roda todos os scripts abaixo | — |
 | `install.ps1` | Instala os apps de `apps.json`: `uv` > `winget` > `choco` (fallback). Sem winget usa só o choco | `-Categoria Dev,Terminal` (nomes em [`.specs/apps.md`](.specs/apps.md)), `-Exportar` (lista apps instalados fora do `apps.json`) |
-| `windows.ps1` | Preferências do Windows: tema escuro; barra centralizada, sem busca nem Visão de Tarefas (a ocultação automática é do mod `mac-island-dock`); Iniciar sem recomendados; fuso de Brasília, hora automática, pt-BR ABNT2; caminhos longos, modo desenvolvedor, Storage Sense; sem suspender na tomada; Python só pelo uv (`PIP_REQUIRE_VIRTUALENV=1`, `UV_PYTHON_PREFERENCE=only-managed`) | — |
+| `windows.ps1` | Preferências do Windows: tema escuro; barra centralizada, sem busca nem Visão de Tarefas (a ocultação automática não é gravada: quem esconde a barra é o Smooth); Iniciar sem recomendados; fuso de Brasília, hora automática, pt-BR ABNT2; caminhos longos, modo desenvolvedor, Storage Sense; sem suspender na tomada; Python só pelo uv (`PIP_REQUIRE_VIRTUALENV=1`, `UV_PYTHON_PREFERENCE=only-managed`) | — |
 | `windhawk.ps1` | Restaura configurações de `windhawk/mods.json` nos mods já instalados e lista os que faltam instalar (o Windhawk não tem comando de instalação) | `-Exportar` (salva as da máquina), `-WhatIf` |
 | `sandbox.ps1` | Testa o bootstrap num Windows Sandbox limpo, sem intervenção, e mostra o log | `-Passos`, `-TimeoutMin`, `-Categoria` e `-InstalarAntes` (rodada curta, sem o bootstrap) |
 | `tests.ps1` | Checagens dos scripts e da restauração do Windhawk (rode antes de commitar) | — |
 | `lib.ps1` | Funções compartilhadas (`Set-Reg`, `Get-RegValue`); não é um passo | — |
 | `git.ps1` | Nome/email (perguntados na hora), config global, chave SSH ed25519, `gh auth login` e envio da chave pública | — |
 | `wsl.ps1` | WSL + Ubuntu, `.wslconfig` com metade da RAM e das CPUs | `-Distro` |
-| `extras.ps1` | Baixa Smooth e WinRust (fora do winget e do choco) com versão e SHA256 fixos; não instala nada. Conflitos com os mods e o rustyfiles em [`.specs/extras.md`](.specs/extras.md) | `-Testar smooth\|winrust`, `-Minutos` |
+| `extras.ps1` | Baixa Smooth e WinRust (fora do winget e do choco) com versão e SHA256 fixos; instala o Smooth se pedido (o WinRust, só teste). Conflitos com os mods e o rustyfiles em [`.specs/extras.md`](.specs/extras.md) | `-Instalar smooth`, `-Testar smooth\|winrust`, `-Minutos` |
 | `shell.ps1` | Categoria `Terminal` + `$PROFILE` apontando para `profile.ps1` + Meslo Nerd Font + Windows Terminal padrão | `-SoPerfil` |
 | `profile.ps1` | Perfil do pwsh: tema Oh My Posh `amro`, autocomplete, zoxide, aliases | — |
 | `debloat.ps1` | Ponto de restauração, remove apps, telemetria, anúncios, ajustes de Explorer e desempenho | — |

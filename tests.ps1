@@ -22,9 +22,9 @@ foreach ($f in $scripts | Where-Object Name -ne 'tests.ps1') {
     Assert (-not (Select-String -Path $f.FullName -Pattern "IsInRole\('" -Quiet)) "$($f.Name) admin check is language independent"
 }
 
-# The mac-island-dock Windhawk mod switches Windows' taskbar auto-hide on and off itself;
-# a permanent registry auto-hide would fight it.
-Assert (-not (Select-String -Path "$PSScriptRoot\windows.ps1", "$PSScriptRoot\tweaks.json" -Pattern 'StuckRects3' -Quiet)) 'windows.ps1 leaves taskbar auto-hide to the Windhawk mod'
+# Smooth (extras.ps1) hides the taskbar and restores what was there; a permanent registry
+# auto-hide would be what it restores.
+Assert (-not (Select-String -Path "$PSScriptRoot\windows.ps1", "$PSScriptRoot\tweaks.json" -Pattern 'StuckRects3' -Quiet)) 'windows.ps1 does not write the taskbar auto-hide'
 
 # Windows PowerShell 5.1 turns stderr text of a native command into a terminating error when
 # stderr is redirected (`2>&1`, `*>`, logging) and $ErrorActionPreference is 'Stop' (uv prints

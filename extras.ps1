@@ -1,19 +1,23 @@
 <#
 .SYNOPSIS
   Desktop tools that are not in winget or choco: Smooth and WinRust.
-  Downloads a pinned release to <Pasta>\<name> and checks its SHA256. Installs nothing.
+  Downloads a pinned release to <Pasta>\<name> and checks its SHA256.
   Run:  .\extras.ps1                   download both
+        .\extras.ps1 -Instalar smooth  install Smooth and start it at sign-in (not as admin)
         .\extras.ps1 -Testar smooth    Smooth beside the Windows taskbar, no keys taken
         .\extras.ps1 -Testar winrust   WinRust top bar for -Minutos, then removed (asks for admin)
 #>
 param(
     [ValidateSet('smooth', 'winrust')][string]$Testar,
+    # WinRust stays trial only: installed, its top bar fights Smooth.
+    [ValidateSet('smooth')][string]$Instalar,
     [ValidateRange(1, 120)][int]$Minutos = 15,
     [string]$Pasta = "$env:USERPROFILE\Apps",
     # Download root; only tests.ps1 changes it (local fake files).
     [string]$Origem = 'https://github.com'
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\lib.ps1"
 
 # New release: change the version in the path and the hash together.
 $extras = @(
@@ -23,6 +27,7 @@ $extras = @(
         sha256 = '4fe374a3b960cc1a7d1cdcf80cecb418960c457b2ee693be333e57c7cb8ec55d' }
 )
 if ($Testar) { $extras = @($extras | Where-Object { $_.id -eq $Testar }) }
+if ($Instalar) { $extras = @($extras | Where-Object { $_.id -eq $Instalar }) }
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $failed = 0
@@ -46,6 +51,25 @@ foreach ($e in $extras) {
 }
 if ($failed) { exit 1 }
 
+if ($Instalar -eq 'smooth') {
+    # An elevated install would leave the whole shell running as administrator.
+    if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Write-Host 'x smooth: rode sem admin' -ForegroundColor Red; exit 1
+    }
+    $installed = "$env:LOCALAPPDATA\Programs\Smooth\smooth.exe"
+    # Smooth updates itself: an installed copy is never replaced with the pinned one.
+    if (Test-Path $installed) { Write-Host '= smooth ja instalado' }
+    else {
+        # Not Start-Process -Wait: that also waits for the Smooth it starts.
+        $setup = Start-Process "$Pasta\smooth\smooth.exe" -ArgumentList '--install' -PassThru
+        $null = $setup.Handle
+        $setup.WaitForExit()
+        if ($setup.ExitCode -or -not (Test-Path $installed)) { Write-Host 'x smooth: a instalacao falhou' -ForegroundColor Red; exit 1 }
+        # --install does not create the autostart entry; this is the one Smooth's own settings write.
+        Set-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Smooth' "`"$installed`"" 'String'
+        Write-Host '+ smooth instalado e iniciando com o Windows' -ForegroundColor Green
+    }
+}
 if ($Testar -eq 'smooth') {
     Start-Process "$Pasta\smooth\smooth.exe" -ArgumentList '--try'
     Write-Host "Smooth em modo teste. Para fechar: & '$Pasta\smooth\smooth.exe' --quit"

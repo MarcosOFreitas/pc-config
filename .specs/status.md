@@ -28,12 +28,12 @@ Scripts PowerShell que deixam um Windows 11 pronto: apps (winget com fallback ch
 - **Python só pelo uv:** `windows.ps1` define `PIP_REQUIRE_VIRTUALENV=1` (o pip recusa instalar fora de venv, até com `--break-system-packages`) e `UV_PYTHON_PREFERENCE=only-managed`. O Python do uv já vem com `EXTERNALLY-MANAGED`. Furo conhecido: `python -m venv` cria venv com pip; `uv venv` não.
 - **Fora do `apps.json`:** jogos, runtimes (VCRedist, .NET, WindowsAppRuntime) e dependências que os apps puxam sozinhos. WireGuard saiu (o dono o usa para a empresa e não quer no repo); VPN pessoal é o Proton VPN. LocalSend cobre a transferência de arquivos na rede local.
 - **Repo público:** nada de nome, e-mail, chave ou caminho de usuário. `git.ps1` pergunta na hora. `windhawk/mods.json` é público: revisar o diff antes de commitar.
-- **Barra de tarefas:** o dono usa o `mac-island-dock` em modo `dock` com `hiding.autoHide=1`. O auto-ocultar é do mod; por isso o `windows.ps1` não grava `StuckRects3`.
+- **Barra de tarefas:** o dono usa o Smooth (`extras.ps1`, desde 2026-12-26). Antes era o `mac-island-dock`; o `windows.ps1` segue sem gravar `StuckRects3`.
 - **Widgets:** removidos pelo pacote `MicrosoftWindows.Client.WebExperience` (o `TaskbarDa` é bloqueado pelo UCPD).
 - **VS Code:** Python com Ruff, JS/TS com Prettier + ESLint, Rust com rust-analyzer + clippy; formata e corrige ao salvar; tema Dracula, ícones Material.
 
-## Windhawk (18 mods hoje) — escolhas e cortes
-Mods: ver `windhawk/mods.json`. Eixos: dock/ilha estilo macOS (`mac-island-dock`), Explorer (`gpu-accelerated-explorer-view`, `windows-11-file-explorer-styler` tema Matter, `file-operation-styler`, `file-hover-info`, `explorer-details-better-file-sizes`, `fix-explorer-white-flash`, `remove-context-menu-items`, `paste-clipboard-content-to-explorer`, `win-e-reuse-explorer`), sistema (`dark-menus`, `invisible-borders`, `modern-run-dialog-ui`, `modernize-folder-picker-dialog`, `overhaulded-alt-tab` com `Behavior.MonitorFilter=Cursor`, `macos-minimize-animation`, `smart-process-priority-ram-optimizer`, `taskbar-button-click`).
+## Windhawk (17 mods no `mods.json`) — escolhas e cortes
+Mods: ver `windhawk/mods.json`. Eixos: Explorer (`gpu-accelerated-explorer-view`, `windows-11-file-explorer-styler` tema Matter, `file-operation-styler`, `file-hover-info`, `explorer-details-better-file-sizes`, `fix-explorer-white-flash`, `remove-context-menu-items`, `paste-clipboard-content-to-explorer`, `win-e-reuse-explorer`), sistema (`dark-menus`, `invisible-borders`, `modern-run-dialog-ui`, `modernize-folder-picker-dialog`, `overhaulded-alt-tab` com `Behavior.MonitorFilter=Cursor`, `macos-minimize-animation`, `smart-process-priority-ram-optimizer`, `taskbar-button-click`).
 
 Cortados e por quê:
 - `windows-11-taskbar-styler`, `taskbar-dock-animation-plus`, `taskbar-tray-system-icon-tweaks`: o `mac-island-dock` em modo dock avisa para não combinar com mods que mudam a barra; ampliação e bandeja já são do dock/ilha.
@@ -59,12 +59,13 @@ Cortados e por quê:
 6. **Admin:** `IsInRole('Administrators')` falha em pt-BR (`Administradores`); usar `WindowsBuiltInRole`.
 7. **winget:** pode faltar (Sandbox) ou falhar com código 1618 (MSI ocupado); o fallback pro choco cobre os dois casos.
 8. **Sandbox:** sem Store, sem WSL/Docker, sem reinício. No tempo esgotado a VM continua viva (`vmmemWindowsSandbox`) e termina sozinha. `powershell -File` passa `a,b` como um texto só: use `-Command "& .\sandbox.ps1 -Passos a,b"`. `sed -i` falha em pasta mapeada.
-9. **`hiding.hideWhen` do dock só vale com `hiding.autoHide=1`.**
+9. **`hiding.hideWhen` do `mac-island-dock` só vale com `hiding.autoHide=1`** (vale se o mod voltar).
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
 11. **`rustyfiles` não está no winget:** entra só pelo choco (pacote da comunidade, que baixa o `Setup.exe` das releases oficiais com SHA256). Uma cópia portátil já instalada não é detectada, e o choco instala uma segunda. A instalação pelo choco não foi testada (2026-12-26).
 
 ## Smooth, WinRust e Flow Launcher (2026-12-26)
-- O dono pediu os dois em **modo de teste**: `extras.ps1` (ver `extras.md`). Instalação permanente não: batem com o `mac-island-dock`, o `overhaulded-alt-tab` e o `rustyfiles`.
+- `extras.ps1` (ver `extras.md`). O dono testou e **ficou com o Smooth**; o `mac-island-dock` saiu do `mods.json` e foi desligado na máquina. WinRust fica só em modo de teste.
+- Em aberto: o `overhaulded-alt-tab` continua instalado, e o Smooth também troca o Alt+Tab.
 - Flow Launcher saiu do `apps.json`: o dono desinstalou e usa a busca rápida do `rustyfiles` (Alt+Space).
 - Visto na máquina do dono: 12 mods instalados, contra 18 no `mods.json`; reexportar quando o dono confirmar que os 6 saíram de propósito.
 
