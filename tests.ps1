@@ -233,6 +233,10 @@ Assert (($expected -gt 0) -and ($got -eq $expected)) "engine.ps1 list returns al
 $probe = @(& $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action probe | ForEach-Object { $_ | ConvertFrom-Json })
 Assert (($probe.Count -eq 6) -and $probe[-1].done) 'engine.ps1 probe reports 5 steps and done'
 
+# icons listed every app again (12 s more): it now takes the names from the caller.
+$out = '[]' | & $shell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\engine.ps1" -Action icons | Out-String
+Assert ($out.Trim() -eq '{}') 'engine.ps1 icons only reads the apps it is given'
+
 # Store ids also start with XP: treated as winget-source ids they never install.
 foreach ($n in 'install', 'engine') {
     Assert (Select-String -Path "$PSScriptRoot\$n.ps1" -Pattern 'XP\[A-Z0-9\]\{12\}' -Quiet) "$n.ps1 sends XP store ids to msstore"

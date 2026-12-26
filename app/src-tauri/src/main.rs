@@ -326,9 +326,10 @@ async fn search(source: String, query: String) -> Result<Value, String> {
     blocking(move || run_json(&["search", "-Source", &source, "-Query", &query])).await
 }
 
+/// `apps`: [{ key, name }] of what is installed, as the list just said.
 #[tauri::command]
-async fn icons() -> Result<Value, String> {
-    blocking(|| run_json(&["icons"])).await
+async fn icons(apps: Value) -> Result<Value, String> {
+    blocking(move || run_json_with(&["icons"], &apps.to_string())).await
 }
 
 #[tauri::command]

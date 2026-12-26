@@ -236,7 +236,8 @@
     try {
       list = await invoke<AppList>('list_apps')
       // Slower than the list: the icons of the last time stand in until these arrive.
-      invoke<Record<string, string>>('icons')
+      const installed = list.categories.flatMap((c) => c.apps).filter((a) => a.installed)
+      invoke<Record<string, string>>('icons', { apps: installed.map((a) => ({ key: key(a), name: a.name })) })
         .then((found) => {
           icons = found
           try {

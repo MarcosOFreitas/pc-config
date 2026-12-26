@@ -384,8 +384,9 @@ function Get-Icons {
     $shell = New-Object -ComObject WScript.Shell
 
     $icons = [ordered]@{}
-    # ponytail: rebuilds the list to get names (a few seconds, loaded after it); cache if it bothers.
-    foreach ($app in (Get-AppList).categories.apps | Where-Object { $_.installed }) {
+    # The app sends the installed ones it just listed: asking the managers again took as long as the list.
+    $apps = Read-Request   # [{ key, name }]
+    foreach ($app in $apps) {
         $like = [WildcardPattern]::Escape($app.name) + '*'
         try {
             $path = $null
@@ -412,7 +413,7 @@ function Get-Icons {
                 [Drawing.Icon]::ExtractAssociatedIcon($path).ToBitmap().Save($memory, [Drawing.Imaging.ImageFormat]::Png)
                 $bytes = $memory.ToArray()
             }
-            $icons["$($app.manager):$($app.id)"] = 'data:image/png;base64,' + [Convert]::ToBase64String($bytes)
+            $icons["$($app.key)"] = 'data:image/png;base64,' + [Convert]::ToBase64String($bytes)
         } catch { }   # no icon: the app shows the initial
     }
     $icons
