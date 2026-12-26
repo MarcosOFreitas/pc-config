@@ -2,7 +2,7 @@
 
 Gatilho: novo módulo, integração ou mudança no modo de chamar o motor.
 
-O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. As abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes funcionam; Ajustes é só da janela e fica no `localStorage` do WebView. A fila de instalação vive no núcleo Rust, porque a janela pode ser fechada no meio.
+O PC-Config é um conjunto de scripts PowerShell que ganha um app desktop por cima. Os scripts são o motor e continuam funcionando sozinhos. O app é Tauri 2 (Rust) com interface Svelte 5, em `app/`; o ponto de entrada no motor é `engine.ps1`. As abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes funcionam; Em Ajustes, a aparência é só da janela e fica no `localStorage` do WebView; a pasta dos scripts fica em `%APPDATA%\pc-config\folder.txt`. A fila de instalação vive no núcleo Rust, porque a janela pode ser fechada no meio.
 
 ## Componentes
 ```mermaid
@@ -39,9 +39,10 @@ Processo elevado não devolve stdout ao processo comum, por isso o progresso pas
 | Lista de apps | `apps.json` no repo |
 | Ajustes do Windows | `tweaks.json` no repo |
 | Preferências do usuário e do terminal | `%APPDATA%\pc-config` |
-| Logs | `%LOCALAPPDATA%\pc-config\logs` |
+| Logs (`app.log` e progresso das filas elevadas) | `%LOCALAPPDATA%\pc-config\logs` |
+| Pedido de parar a fila | `%LOCALAPPDATA%\pc-config\cancel` |
 
-O app localiza o repo pela pasta configurada (padrão `~\pc-config`, a mesma do `bootstrap.ps1`). O instalador (NSIS, por usuário) leva os scripts dentro dele; na abertura o app os copia para essa pasta, menos quando ela já é um clone git (`src-tauri/src/seed.rs`).
+O app localiza o repo pela pasta escolhida em Ajustes ou, sem escolha, por `~\pc-config` (a mesma do `bootstrap.ps1`). O instalador (NSIS, por usuário) leva os scripts dentro dele; na abertura o app os copia para essa pasta, menos quando ela já é um clone git (`src-tauri/src/seed.rs`).
 
 ## Desenvolver
 Precisa de Rust (toolchain MSVC), Node.js e Build Tools do Visual Studio com C++. O Build Tools não está no `apps.json`. O usuário final precisa só do WebView2, que o Windows 11 traz.

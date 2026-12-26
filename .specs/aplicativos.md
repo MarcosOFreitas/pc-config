@@ -28,7 +28,7 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 1. Duas formas: colar o comando (`winget install ...`, `choco install ...`, `npm install -g ...`, `uv tool install ...`) ou escolher um resultado da busca.
 2. O comando colado segue `.specs/security.md` regras 4 e 5.
 3. O usuário escolhe a categoria e confirma. O app grava no `apps.json` e avisa que o arquivo é público.
-4. Toda escrita passa por `catalog.rs`, que regrava o arquivo no mesmo formato (uma entrada por linha, ordem mantida).
+4. Toda escrita passa por `catalog.rs`, que regrava o arquivo no mesmo formato (uma entrada por linha, ordem mantida), deixando o anterior em `apps.json.bak`.
 5. Entrada repetida não é gravada.
 
 ## Instalar e atualizar
@@ -38,6 +38,8 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 4. Opção "como administrador" por execução. Um UAC por lote, não por app.
 5. Alguns instaladores por usuário recusam admin: mostrar o erro e sugerir repetir sem admin.
 6. Mostrar progresso e log de cada item.
+7. Parar: o botão encerra a fila depois do item atual. O item atual pode ser forçado a parar (mata o processo do motor e seus filhos) só em fila sem admin; o app não alcança processo elevado.
+8. Consulta (lista, busca, ícones, abas) que não responde em 5 minutos é encerrada com aviso.
 
 ## Tela
 1. Lista ou blocos, escolha guardada na janela. Os dois usam a mesma marcação (`AppItem.svelte`); só o CSS muda.
@@ -71,6 +73,10 @@ Gatilho: ao alterar instalação, atualização, desinstalação, lista de apps 
 2. Menu: abrir, verificar atualizações, atualizar tudo, atualizar tudo como administrador, sair.
 3. Ícone ou tooltip mostra quantas atualizações existem.
 4. Uma só instância do app.
+
+## Pasta dos scripts e log
+1. Padrão: `~\pc-config` (no modo dev, o repo). Em Ajustes dá para apontar outra pasta (um clone em outro lugar); só é aceita se tiver `engine.ps1` e `apps.json`, e fica em `%APPDATA%\pc-config\folder.txt`. Se a pasta escolhida sumir, volta a valer a padrão. Só a padrão recebe os scripts do instalador.
+2. Log em `%LOCALAPPDATA%\pc-config\logs\app.log` (hora UTC): abertura, filas, linhas do motor e erros. Passando de 1 MB vira `app.old.log`.
 
 Fora do escopo até pedido: iniciar com o Windows, fixar versão, listar tudo o que está instalado no PC.
 

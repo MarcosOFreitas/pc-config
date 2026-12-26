@@ -4,12 +4,21 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/) com SemVer. Histó
 
 ## [Unreleased]
 ### Fixed
+- Desinstalação completa não oferece mais as chaves e pastas do Windows PowerShell nem nada em `SOFTWARE\Microsoft` como resquício.
+- Desfazer um ajuste que o Windows recusa mostra falha e guarda o valor original; aplicar duas vezes não perde o original.
+- App desktop: adicionar, mover e remover apps deixam `apps.json.bak`.
+- Mudar o repo de pasta não faz mais cada terminal abrir com erro (vale para perfis ligados de novo com `.\shell.ps1 -SoPerfil`).
+- App desktop: ícones carregam em cerca de metade do tempo.
 - IDs da Microsoft Store que começam com `XP` usam a origem `msstore`.
 - `debloat.ps1` não cria um plano de energia novo a cada execução.
 - Nomes acentuados do `apps.json` são lidos certo no PowerShell 5.1.
 - `shell.ps1` não perde o tamanho da fonte nem estraga nomes acentuados do Windows Terminal.
 
 ### Added
+- App desktop: parar uma fila (depois do item atual, ou forçando o item em fila sem admin) e limite de 5 minutos para consultas presas.
+- App desktop: log em `%LOCALAPPDATA%\pc-config\logs\app.log`.
+- App desktop, aba Ajustes: escolher a pasta dos scripts.
+- GitHub Actions roda o `tools/check.ps1`.
 - `rustyfiles` (gerenciador de arquivos, via choco) na lista padrão, em Utilitarios.
 - App desktop, aba Otimização: mais de 60 ajustes novos (telemetria, privacidade, IA, anúncios, animações, jogos, atualizações e outros), categorias na barra lateral, risco alto com confirmação, filtro por nível, selo "Recomendado" e presets Privacidade, Sem IA, Sem animações e Jogos.
 - App desktop: **Recomendados** na aba Aplicativos, com os apps mais baixados e os de uso comum por categoria.

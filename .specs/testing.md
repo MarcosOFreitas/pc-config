@@ -9,6 +9,7 @@ Gatilho: ao criar ou alterar comportamento, ou ao corrigir bug.
 5. Interface: testar só lógica com ramificação. Layout se confere rodando o app.
 6. Testes não instalam, não desinstalam e não mudam o registro fora de `HKCU:\Software\PcConfigTests`.
 7. Dizer o que foi e o que não foi testado, e registrar na matriz de `.specs/status.md`.
+8. O GitHub Actions (`.github/workflows/check.yml`) roda o `tools/check.ps1` a cada push em `main` e em pull request.
 
 Sem cobertura mínima em número até existir código do app (`# TODO` na fase 1 do roadmap).
 

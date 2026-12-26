@@ -44,6 +44,12 @@ Cortados e por quê:
 - Se o Explorer ficar lento: `Ctrl+Alt+F9` alterna a lista do `gpu-accelerated-explorer-view` com a nativa.
 - O `windhawk.ps1` **não instala nem desinstala** mods (o Windhawk não tem comando); só restaura configurações dos já instalados.
 
+## Auditoria de engenharia corrigida (2026-12-26)
+- Corrigidos com teste: resquícios do Windows PowerShell, desfazer bloqueado, reaplicar, `apps.json` sem `.bak`, `$PROFILE` com repo movido. Novos: log, parar fila, limite de consulta, pasta em Ajustes, CI. Ícones: 12,3 s para 5,9 s.
+- Provado: `tools/check.ps1` verde; app em modo dev (ícones, parar fila antes do 1º item, forçar parada, pasta inválida, trocar e voltar).
+- Não provado: parar no meio de uma fila elevada; app instalado (release). Sandbox (`tweaks,desinstalar,debloat,windows`) lançado, resultado em `%TEMP%\pc-config-sandbox\log.txt`: conferir.
+- Não corrigido (aceito, `security.md`): filho elevado roda scripts de pasta gravável pelo usuário. Sem teste de componente da interface (pediria dependência nova).
+
 ## Armadilhas aprendidas (cada uma tem teste ou nota no código)
 1. **UCPD (Windows 11 24H2+):** bloqueia escrita em `TaskbarDa`, navegador padrão e associações de arquivo, até como admin. `Set-Reg` (em `lib.ps1`) vira aviso.
 2. **PowerShell 5.1 + stderr redirecionado + `ErrorActionPreference='Stop'`** = aborto no primeiro texto do stderr (`uv` e `code` escrevem lá). `install`, `vscode`, `git` e `wsl` usam `Continue` e checam `$LASTEXITCODE`.

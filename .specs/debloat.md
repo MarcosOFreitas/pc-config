@@ -6,7 +6,7 @@ Gatilho: ao alterar `debloat.ps1`.
 Tirar apps e serviços que o Windows instala por padrão e ajustar desempenho.
 
 ## Requisitos
-- Roda como administrador. Cria ponto de restauração antes de qualquer mudança.
+- Roda como administrador. Cria ponto de restauração antes de qualquer mudança (`New-RestorePoint`, que diz quando o Windows não criou).
 - Os ajustes são os itens do `tweaks.json` com `"scripts": ["debloat"]`, aplicados por `tweaks.ps1` (formato em `otimizacao.md`). Não escrever ajuste no script.
 - Remove apps pré-instalados para todos os usuários e para novos usuários (provisioned). A lista são os itens `appx`: inclui Sticky Notes, To Do, Teams, Clipchamp, Cortana, Feedback Hub, Mapas, Solitaire, Widgets. Confira antes de rodar se usa algum.
 - Registro via `Set-Reg` do `lib.ps1`.

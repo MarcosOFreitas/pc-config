@@ -35,6 +35,6 @@ Cada item de `tweaks` tem `id` (`a-z0-9-`), `category`, `title`, `description`, 
 | `plan` | ativa cópia de Desempenho Máximo com GUID fixo | plano salvo ou Equilibrado |
 | `appx` | remove para todos e para novos usuários | não há |
 
-O valor anterior fica em `%APPDATA%\pc-config\tweaks-backup.json`. Sem valor salvo, desfazer volta ao padrão do Windows só se o ajuste estiver aplicado; senão não faz nada. A ordem do arquivo é a ordem de aplicação: `plan` antes de `power`. A detecção é em `tweaks.ps1` (`Test-Tweak`).
+O valor anterior fica em `%APPDATA%\pc-config\tweaks-backup.json`. O valor é salvo só na primeira aplicação: aplicar de novo não troca o original pelo estado atual. Desfazer confere o que voltou; se o Windows recusar algo, responde `bloqueado` (o app mostra falha) e mantém o salvo para tentar de novo. Sem valor salvo, desfazer volta ao padrão do Windows só se o ajuste estiver aplicado; senão não faz nada. A ordem do arquivo é a ordem de aplicação: `plan` antes de `power`. A detecção é em `tweaks.ps1` (`Test-Tweak`).
 
 Veja também: `docs/architecture.md`
