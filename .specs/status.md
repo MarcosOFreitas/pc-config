@@ -55,6 +55,7 @@ Cortados e por quê:
 8. **Sandbox:** sem Store, sem WSL/Docker, sem reinício. No tempo esgotado a VM continua viva (`vmmemWindowsSandbox`) e termina sozinha. `powershell -File` passa `a,b` como um texto só: use `-Command "& .\sandbox.ps1 -Passos a,b"`. `sed -i` falha em pasta mapeada.
 9. **`hiding.hideWhen` do dock só vale com `hiding.autoHide=1`.**
 10. **`uv python install --default` ainda exige `--preview`** (TODO no `install.ps1`).
+11. **`rustyfiles` não está no winget:** entra só pelo choco (pacote da comunidade, que baixa o `Setup.exe` das releases oficiais com SHA256). Uma cópia portátil já instalada não é detectada, e o choco instala uma segunda. A instalação pelo choco não foi testada (2026-12-26).
 
 ## App desktop (decidido em 2026-12-22)
 - Tauri 2 + Svelte 5 por cima dos scripts, abas Aplicativos, Otimização, Personalização, Terminal, VS Code e Ajustes: `docs/roadmap.md` e `docs/adr/`.

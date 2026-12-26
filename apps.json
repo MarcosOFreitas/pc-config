@@ -51,7 +51,8 @@
     { "winget": "RamenSoftware.Windhawk", "choco": "windhawk" },
     { "winget": "Devolutions.UniGetUI", "choco": "wingetui" },
     { "winget": "9P8LTPGCBZXD", "nome": "Wintoys" },
-    { "winget": "REALiX.HWiNFO", "choco": "hwinfo" }
+    { "winget": "REALiX.HWiNFO", "choco": "hwinfo" },
+    { "choco": "rustyfiles", "nome": "rustyfiles" }
   ],
   "Seguranca": [
     { "winget": "Bitwarden.Bitwarden", "choco": "bitwarden" },
