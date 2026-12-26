@@ -39,7 +39,7 @@ struct JobState {
     pid: Option<u32>,
 }
 
-fn repo_root() -> PathBuf {
+fn default_folder() -> PathBuf {
     if cfg!(debug_assertions) {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("..")
@@ -48,6 +48,56 @@ fn repo_root() -> PathBuf {
         // Same default folder as bootstrap.ps1.
         PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join("pc-config")
     }
+}
+
+/// Where the folder chosen in Ajustes is written.
+fn folder_file() -> PathBuf {
+    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("pc-config\\folder.txt")
+}
+
+/// Accepts a path as "Copy as path" pastes it, only if the scripts are there.
+fn check_folder(text: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(text.trim().trim_matches('"'));
+    if !path.is_absolute() {
+        return Err("Informe o caminho completo da pasta.".into());
+    }
+    if !path.join("engine.ps1").is_file() || !path.join("apps.json").is_file() {
+        return Err("Essa pasta não tem os scripts do PC-Config (engine.ps1 e apps.json).".into());
+    }
+    Ok(path)
+}
+
+/// The folder of the scripts: the chosen one (a clone elsewhere), while it still has them.
+fn repo_root() -> PathBuf {
+    std::fs::read_to_string(folder_file())
+        .ok()
+        .and_then(|text| check_folder(&text).ok())
+        .unwrap_or_else(default_folder)
+}
+
+#[tauri::command]
+fn get_folder() -> Value {
+    let folder = repo_root();
+    let custom = folder != default_folder();
+    json!({ "folder": folder.display().to_string(), "custom": custom })
+}
+
+/// An empty `path` goes back to the default folder.
+#[tauri::command]
+fn set_folder(path: String) -> Result<(), String> {
+    let file = folder_file();
+    let fail = |e: std::io::Error| format!("pasta: {e}");
+    if path.trim().is_empty() {
+        return match std::fs::remove_file(file) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(fail(e)),
+            _ => Ok(()),
+        };
+    }
+    let folder = check_folder(&path)?;
+    std::fs::create_dir_all(file.parent().ok_or("no folder")?).map_err(fail)?;
+    std::fs::write(file, folder.display().to_string()).map_err(fail)?;
+    log::write(&format!("scripts folder: {}", folder.display()));
+    Ok(())
 }
 
 /// Windows PowerShell 5.1 running engine.ps1. Arguments are passed one by one, never concatenated.
@@ -658,7 +708,7 @@ fn main() {
             if !cfg!(debug_assertions) {
                 let bundle = app.path().resource_dir()?.join("engine");
                 // Not fatal: without the scripts each tab says what is missing.
-                if let Err(e) = seed::seed(&bundle, &repo_root()) {
+                if let Err(e) = seed::seed(&bundle, &default_folder()) {
                     log::write(&format!("scripts: {e}"));
                 }
             }
@@ -669,6 +719,8 @@ fn main() {
             list_recommended,
             search,
             icons,
+            get_folder,
+            set_folder,
             list_tweaks,
             terminal_state,
             terminal_save,
@@ -752,6 +804,17 @@ mod tests {
         assert!(can_kill("install", false));
         assert!(!can_kill("install", true));
         assert!(!can_kill("apply", false));
+    }
+
+    #[test]
+    fn a_scripts_folder_needs_the_scripts() {
+        let path = folder("scripts");
+        assert!(check_folder("relative\\folder").is_err());
+        assert!(check_folder(path.to_str().unwrap()).is_err());
+        std::fs::write(path.join("engine.ps1"), "").unwrap();
+        std::fs::write(path.join("apps.json"), "{}").unwrap();
+        let pasted = format!(" \"{}\" ", path.display());
+        assert_eq!(check_folder(&pasted).unwrap(), path);
     }
 
     #[test]
