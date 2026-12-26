@@ -47,7 +47,7 @@ Cortados e por quê:
 ## Auditoria de engenharia corrigida (2026-12-26)
 - Corrigidos com teste: resquícios do Windows PowerShell, desfazer bloqueado, reaplicar, `apps.json` sem `.bak`, `$PROFILE` com repo movido. Novos: log, parar fila, limite de consulta, pasta em Ajustes, CI. Ícones: 12,3 s para 5,9 s.
 - Provado: `tools/check.ps1` verde; app em modo dev (ícones, parar fila antes do 1º item, forçar parada, pasta inválida, trocar e voltar).
-- Não provado: parar no meio de uma fila elevada; app instalado (release). Sandbox (`tweaks,desinstalar,debloat,windows`) lançado, resultado em `%TEMP%\pc-config-sandbox\log.txt`: conferir.
+- Não provado: parar no meio de uma fila elevada; app instalado (release). Sandbox (`tweaks,desinstalar,debloat,windows`): 75 de 75 desfazer iguais, desinstalação sem sobra, `debloat` e `windows` sem erro.
 - Não corrigido (aceito, `security.md`): filho elevado roda scripts de pasta gravável pelo usuário. Sem teste de componente da interface (pediria dependência nova).
 
 ## Armadilhas aprendidas (cada uma tem teste ou nota no código)
